@@ -79,12 +79,16 @@ new_quick_action(addon_lawnmower.commands.lawnmower, {
 new_quick_action(addon_surface.commands.clear_ground_items, {
     caption = "exp-commands_surface.caption-items",
     tooltip = "exp-commands_surface.description-items"
-})
+}, function(def, player, element, event)
+    addon_surface.commands.clear_ground_items(player, player.surface)
+end)
 
 new_quick_action(addon_surface.commands.clear_blueprints_surface, {
     caption = "exp-commands_surface.caption-blueprints-surface",
     tooltip = "exp-commands_surface.description-blueprints-surface"
-})
+}, function(def, player, element, event)
+    addon_surface.commands.clear_blueprints_surface(player, player.surface)
+end)
 
 new_quick_action(addon_surface.commands.clear_blueprints, {
     caption = "exp-commands_surface.caption-blueprints",
