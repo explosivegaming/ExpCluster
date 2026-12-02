@@ -39,7 +39,15 @@ commands.clear_ground_items = Commands.new("clear-ground-items", { "exp-commands
             name = "iron-chest",
         }
         local player_name = format_player_name(player)
-        game.print{ "exp-commands_surface.items", player_name, surface.localised_name }
+        game.print{ 
+            "exp-commands_surface.items",
+            player_name,
+            {
+                "?",
+                surface.localised_name,
+                surface.name
+            }
+         }
     end)
 
 --- Clear all blueprints on a surface
@@ -55,7 +63,15 @@ commands.clear_blueprints_surface = Commands.new("clear-blueprints-surface", { "
             entity.destroy()
         end
         local player_name = format_player_name(player)
-        game.print{ "exp-commands_surface.blueprints", player_name, surface.localised_name }
+        game.print{ 
+            "exp-commands_surface.blueprints",
+            player_name,
+            {
+                "?",
+                surface.localised_name,
+                surface.name
+            }
+         }
     end)
 
 --- Clear all blueprint in the area, selected by toggle player selection mode
