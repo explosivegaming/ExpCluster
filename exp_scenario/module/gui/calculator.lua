@@ -63,94 +63,8 @@ local function factorial(n)
     return result
 end
 
---- Caption label
---- @class ExpGui_Calculator.calculator_caption_label: ExpElement
---- @overload fun(parent: LuaGuiElement, caption: LocalisedString): LuaGuiElement
-Elements.calculator_caption_label = Gui.define("calculator/caption_label")
-    :draw{
-        type = "label",
-        caption = Gui.from_argument(1),
-        style = "heading_2_label",
-    }
-
---- Info label
-Elements.calculator_info_label = Gui.define("calculator/info_label")
-    :draw{
-        type = "label",
-        caption = {"exp-gui_calculator.info"},
-        name = "calculator_info_label",
-    }
-    :style{
-        single_line = false
-    }
-
---- Input textfield
-Elements.calculator_input_textfield = Gui.define("calculator/input_textfield")
-    :draw{
-        type = "textfield",
-        name = "calculator_input_textfield",
-        text = "",
-    }
-    :style{
-        width = 400
-    }
-
---- Output label
-Elements.calculator_result_label = Gui.define("calculator/result_label")
-    :draw{
-        type = "label",
-        caption = "",
-        name = "calculator_result_label",
-        style = "heading_2_label",
-    }
-
---- Output textfield
-Elements.calculator_output_textfield = Gui.define("calculator/output_textfield")
-    :draw{
-        type = "textfield",
-        name = "calculator_output_textfield",
-        enabled = false,
-        text = "",
-    }
-    :style{
-        width = 400
-    }
-
---- Container added to the screen
-Elements.container = Gui.define("calculator/container")
-    :draw(function(def, parent)
-        local screen_frame = Gui.elements.screen_frame(parent, nil, true)
-        local button_flow = Gui.elements.screen_frame.get_button_flow(screen_frame)
-        local header = Elements.calculator_caption_label(button_flow, {"exp-gui_calculator.tooltip"})
-        header.style = "frame_title"
-        local main_table = Gui.elements.scroll_table(screen_frame, 400, 2)
-        local left_table = Gui.elements.scroll_table(main_table, 400, 1)
-        local right_table = Gui.elements.scroll_table(main_table, 400, 1)
-        Elements.calculator_caption_label(left_table, {"exp-gui_calculator.expression"})
-        Elements.calculator_input_textfield(left_table)
-        Elements.calculator_caption_label(left_table, {"exp-gui_calculator.result"})
-        Elements.calculator_result_label(left_table)
-        Elements.calculator_output_textfield(left_table)
-        Elements.calculator_caption_label(right_table, {"exp-gui_calculator.reference"})
-        Elements.calculator_info_label(right_table)
-        return Gui.elements.screen_frame.get_root_element(screen_frame)
-    end)
-
---- Add a button to create the container
-Gui.toolbar.create_button{
-    name = "open_calculator",
-    sprite = "entity/arithmetic-combinator",
-    tooltip = {"exp-gui_calculator.tooltip"},
-    visible = function(player, element)
-        return Roles.player_has_permission(player, "exp-gui_calculator")
-    end
-}
-:on_click(function(def, player, element, event)
-    Elements.container(player.gui.screen)
-end)
-
 --- Parse Value
-function Elements.parse(expression)
+local function parse(expression)
     local cursor = 1
 
     if #expression > 1000 then
@@ -176,7 +90,7 @@ function Elements.parse(expression)
             skip_space()
 
             if expression:sub(cursor, cursor) ~= "|" then
-                return error({"", {"exp-gui_calculator.error"}, {"exp-gui_calculator.expected_bar"}}, 0)
+                return error({"exp-gui_calculator.error", {"exp-gui_calculator.expected_bar"}}, 0)
             end
 
             cursor = cursor + 1
@@ -189,14 +103,14 @@ function Elements.parse(expression)
             skip_space()
 
             if expression:sub(cursor, cursor) ~= ")" then
-                return error({"", {"exp-gui_calculator.error"}, {"exp-gui_calculator.expected_paren"}}, 0)
+                return error({"exp-gui_calculator.error", {"exp-gui_calculator.expected_paren"}}, 0)
             end
 
             cursor = cursor + 1
             return value
 
         elseif character == "" then
-            return error({"", {"exp-gui_calculator.error"}, {"exp-gui_calculator.unexpected_end"}}, 0)
+            return error({"exp-gui_calculator.error", {"exp-gui_calculator.unexpected_end"}}, 0)
 
         elseif character:match("%a") then
             skip_space()
@@ -212,7 +126,7 @@ function Elements.parse(expression)
 
             if expression:sub(cursor, cursor) == "(" then
                 if not fn then
-                    return error({"", {"exp-gui_calculator.error"}, {"exp-gui_calculator.unknown_fn"}}, 0)
+                    return error({"exp-gui_calculator.error", {"exp-gui_calculator.unknown_fn"}}, 0)
                 end
 
                 cursor = cursor + 1
@@ -221,7 +135,7 @@ function Elements.parse(expression)
                 skip_space()
 
                 if expression:sub(cursor, cursor) ~= ")" then
-                    return error({"", {"exp-gui_calculator.error"}, {"exp-gui_calculator.expected_paren"}}, 0)
+                    return error({"exp-gui_calculator.error", {"exp-gui_calculator.expected_paren"}}, 0)
                 end
 
                 cursor = cursor + 1
@@ -229,10 +143,10 @@ function Elements.parse(expression)
             end
 
             if fn then
-                return error({"", {"exp-gui_calculator.error"}, {"exp-gui_calculator.expected_open", name}}, 0)
+                return error({"exp-gui_calculator.error", {"exp-gui_calculator.expected_open", name}}, 0)
             end
 
-            return error({"", {"exp-gui_calculator.error"}, {"exp-gui_calculator.unknown_id", name}}, 0)
+            return error({"exp-gui_calculator.error", {"exp-gui_calculator.unknown_id", name}}, 0)
 
         else
             skip_space()
@@ -253,7 +167,7 @@ function Elements.parse(expression)
                             cursor = cursor + 1
                         end
 
-                        return error({"", {"exp-gui_calculator.error"}, {"exp-gui_calculator.invalid_num", expression:sub(literal_start, cursor - 1)}}, 0)
+                        return error({"exp-gui_calculator.error", {"exp-gui_calculator.invalid_num", expression:sub(literal_start, cursor - 1)}}, 0)
                     end
 
                     return tonumber(expression:sub(digit_start, cursor - 1), base.value)
@@ -263,14 +177,14 @@ function Elements.parse(expression)
             local literal = expression:match("^(%d+%.?%d*[eE][%+%-]?%d+)", cursor) or expression:match("^(%d+%.?%d*)", cursor)
 
             if not literal then
-                return error({"", {"exp-gui_calculator.error"}, {"exp-gui_calculator.expected_num"}}, 0)
+                return error({"exp-gui_calculator.error", {"exp-gui_calculator.expected_num"}}, 0)
             end
 
             cursor = cursor + literal:len()
             local num = tonumber(literal)
 
             if not num then
-                return error({"", {"exp-gui_calculator.error"}, {"exp-gui_calculator.invalid_num", literal}}, 0)
+                return error({"exp-gui_calculator.error", {"exp-gui_calculator.invalid_num", literal}}, 0)
             end
 
             return num
@@ -343,13 +257,13 @@ function Elements.parse(expression)
         skip_space()
 
         if value ~= value then
-            error({"", {"exp-gui_calculator.error"}, {"exp-gui_calculator.result_nan"}}, 0)
+            error({"exp-gui_calculator.error", {"exp-gui_calculator.result_nan"}}, 0)
         elseif value == math.huge or value == -math.huge then
-            error({"", {"exp-gui_calculator.error"}, {"exp-gui_calculator.result_inf"}}, 0)
+            error({"exp-gui_calculator.error", {"exp-gui_calculator.result_inf"}}, 0)
         end
 
         if cursor <= #expression then
-            error({"", {"exp-gui_calculator.error"}, {"exp-gui_calculator.trailing", expression:sub(cursor, expression:len())}}, 0)
+            error({"exp-gui_calculator.error", {"exp-gui_calculator.trailing", expression:sub(cursor, expression:len())}}, 0)
         end
 
         return value
@@ -358,36 +272,148 @@ function Elements.parse(expression)
     return ok, result
 end
 
---- Value change
-function Elements.change(event)
-    if event.element.name ~= event.element.parent.calculator_input_textfield.name then return end
+--- Caption label
+--- @class ExpGui_Calculator.caption_label: ExpElement
+--- @overload fun(parent: LuaGuiElement, caption: LocalisedString): LuaGuiElement
+Elements.caption_label = Gui.define("calculator/caption_label")
+    :draw{
+        type = "label",
+        caption = Gui.from_argument(1),
+        style = "heading_2_label",
+    }
 
-    local label = event.element.parent.calculator_result_label
-    local textfield = event.element.parent.calculator_output_textfield
+--- Info label
+Elements.info_label = Gui.define("calculator/info_label")
+    :draw{
+        type = "label",
+        caption = Gui.from_argument(1),
+    }
+    :style{
+        single_line = false
+    }
 
-    if event.text == "" then
-        label.caption = ""
-        textfield.text = ""
-        return
-    end
+--- Error label
+Elements.error_label = Gui.define("calculator/error_label")
+    :draw{
+        type = "label",
+        caption = "",
+    }
+    :style{
+        font_color = {1, 0, 0.4},
+    }
 
-    local ok, result = Elements.parse(event.text:lower())
-    label.style.font_color = ok and {1, 1, 1} or {1, 0, 0}
+--- Input textfield
+--- @class ExpGui_Calculator.input_textfield: ExpElement
+--- @field data table<LuaGuiElement, {output_textbox: LuaGuiElement?, error_label: LuaGuiElement?}>
+--- @overload fun(parent: LuaGuiElement): LuaGuiElement
+Elements.input_textfield = Gui.define("calculator/input_textfield")
+    :draw{
+        type = "textfield",
+        text = "",
+    }
+    :style{
+        horizontally_stretchable = true,
+        width = 0,
+    }
+    :element_data{
+        output_textbox = nil,
+        error_label = nil,
+    }
+    :on_text_changed(function(def, player, element, event)
+        --[[@cast def ExpGui_Calculator.input_textfield]]
+        local element_data = def.data[element]
+        local output_textbox = element_data.output_textbox
+        local error_label = element_data.error_label
+        assert(output_textbox and error_label, "Output textbox or error label not found in element data")
 
-    if ok then
-        label.caption = "= " .. format_number(result, false)
-        textfield.text = tostring(result)
-    else
-        label.caption = type(result) == "table" and result or {"", {"exp-gui_calculator.error"}, tostring(result)}
-        textfield.text = ""
-    end
+        if event.text == "" then
+            output_textbox.text = ""
+            error_label.caption = ""
+            return
+        end
+
+        local ok, result = parse(event.text:lower())
+
+        if ok then
+            output_textbox.text = tostring(result)
+            error_label.caption = ""
+        else
+            output_textbox.text = ""
+            error_label.caption = type(result) == "table" and result or {"exp-gui_calculator.error", tostring(result)}
+        end
+    end)
+
+--- Set the output text box and error label for the input textfield
+--- @param input_textfield LuaGuiElement The input textfield element
+--- @param output_textbox LuaGuiElement The output text box element
+--- @param error_label LuaGuiElement The error label element
+function Elements.input_textfield.set_outputs(input_textfield, output_textbox, error_label)
+    Elements.input_textfield.data[input_textfield] = {
+        output_textbox = output_textbox,
+        error_label = error_label,
+    }
 end
 
-local e = defines.events
+--- Output text box
+Elements.output_textbox = Gui.define("calculator/output_textbox")
+    :draw(function(def, parent, ...)
+        local textbox = parent.add{
+            type = "text-box",
+            text = "",
+        }
+
+        textbox.read_only = true
+        return textbox
+    end)
+    :style{
+        horizontally_stretchable = true,
+        width = 0,
+    }
+
+--- Container added to the screen
+Elements.container = Gui.define("calculator/container")
+    :draw(function(def, parent)
+        local screen_frame = Gui.elements.screen_frame(parent, {"exp-gui_calculator.tooltip"})
+        
+        local top_flow = screen_frame.add{ type = "frame", direction = "vertical", style = "inside_shallow_frame_packed" }
+        top_flow.style.padding = {3, 6, 6, 6}
+
+        Elements.caption_label(top_flow, {"exp-gui_calculator.expression"})
+        local input_textfield = Elements.input_textfield(top_flow)
+
+        Elements.caption_label(top_flow, {"exp-gui_calculator.result"})
+        local output_textbox = Elements.output_textbox(top_flow)
+        local error_label = Elements.error_label(top_flow)
+
+        Elements.input_textfield.set_outputs(input_textfield, output_textbox, error_label)
+        
+        local bottom_flow = screen_frame.add{ type = "frame", direction = "vertical", style = "inside_shallow_frame_packed" }
+        bottom_flow.style.padding = {3, 6, 6, 6}
+        
+        Elements.caption_label(bottom_flow, {"exp-gui_calculator.reference"})
+
+        local info_flow = bottom_flow.add{ type = "flow" }
+        info_flow.style.horizontal_spacing = 16
+
+        Elements.info_label(info_flow, {"exp-gui_calculator.info-1"})
+        Elements.info_label(info_flow, {"exp-gui_calculator.info-2"})
+
+        return Gui.elements.screen_frame.get_root_element(screen_frame)
+    end)
+
+--- Add a button to create the container
+Gui.toolbar.create_button{
+    name = "open_calculator",
+    sprite = "entity/arithmetic-combinator",
+    tooltip = {"exp-gui_calculator.tooltip"},
+    visible = function(player, element)
+        return Roles.player_has_permission(player, "exp_scenario.gui.calculator")
+    end
+}
+:on_click(function(def, player, element, event)
+    Elements.container(player.gui.screen)
+end)
 
 return {
     elements = Elements,
-    events = {
-        [e.on_gui_text_changed] = Elements.change,
-    },
 }
