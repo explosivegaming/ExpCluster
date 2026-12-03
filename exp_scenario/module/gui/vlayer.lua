@@ -331,7 +331,7 @@ function Elements.stats_table.refresh(stats_table, display_data)
         Elements.stat_bar.refresh(
             rows[i][2],
             ---@diagnostic disable-next-line: need-check-nil
-            disp_stat[stats[i].name]
+            disp_stat[stats[i - 2].name]
         )
     end
 end
