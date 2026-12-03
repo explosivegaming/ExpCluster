@@ -176,7 +176,7 @@ Elements.stats_table = Gui.define("vlayer/stats_table")
         local stats_table = Gui.elements.scroll_table(parent, gui_width.main, 2, "stats")
         local s = {}
 
-        for _, v in ipairs({"solar", "accumulator"}) do
+        for _, v in pairs({"solar", "accumulator"}) do
             s[#s + 1] = {
                 [1] = Elements.item_selector(stats_table, elem_filter[v]),
                 [2] = Elements.stat_bar(stats_table)
@@ -184,7 +184,7 @@ Elements.stats_table = Gui.define("vlayer/stats_table")
         end
 
         for i, stat in ipairs(stats) do
-            s[#s + 1] = {
+            s[i + 2] = {
                 [1] = Elements.stat_label(stats_table, stat.caption, stat.tooltip),
                 [2] = Elements.stat_bar(stats_table)
             }
