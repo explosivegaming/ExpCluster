@@ -295,7 +295,6 @@ function Elements.stats_table.refresh(stats_table, display_data)
     local rows = Elements.stats_table.data[stats_table]
     local disp_stat = display_data.stat
     local disp_item = display_data.item
-    local s_len = #disp_stat
 
     for i=1, s_len do
         Elements.stat_bar.refresh(
