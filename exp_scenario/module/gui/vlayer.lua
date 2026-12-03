@@ -312,8 +312,10 @@ function Elements.stats_table.refresh(stats_table, display_data)
             local disp
 
             if v.name and v.quality then
+                ---@diagnostic disable-next-line: undefined-field
                 disp = disp_item[v.name .. v.quality]
             else
+                ---@diagnostic disable-next-line: undefined-field
                 disp = disp_item[v .. "normal"]
             end
 
