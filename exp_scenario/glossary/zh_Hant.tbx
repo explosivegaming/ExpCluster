@@ -38,10 +38,6 @@
                 <langSet xml:lang="en"><tig><term>command</term></tig></langSet>
                 <langSet xml:lang="zh_Hant"><tig><term>指令</term></tig></langSet>
             </termEntry>
-            <termEntry id="player">
-                <langSet xml:lang="en"><tig><term>player</term></tig></langSet>
-                <langSet xml:lang="zh_Hant"><tig><term>用戶</term></tig></langSet>
-            </termEntry>
             <termEntry id="admin">
                 <langSet xml:lang="en"><tig><term>admin</term></tig></langSet>
                 <langSet xml:lang="zh_Hant"><tig><term>系統管理員</term></tig></langSet>
@@ -57,6 +53,46 @@
             <termEntry id="force">
                 <langSet xml:lang="en"><tig><term>force</term></tig></langSet>
                 <langSet xml:lang="zh_Hant"><tig><term>勢力</term></tig></langSet>
+            </termEntry>
+            <termEntry id="player">
+                <langSet xml:lang="en"><tig><term>player</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>用戶</term></tig></langSet>
+            </termEntry>
+            <termEntry id="users">
+                <langSet xml:lang="en"><tig><term>users</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>用戶</term></tig></langSet>
+            </termEntry>
+            <termEntry id="players">
+                <langSet xml:lang="en"><tig><term>players</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>用戶</term></tig></langSet>
+            </termEntry>
+            <termEntry id="admins">
+                <langSet xml:lang="en"><tig><term>admins</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>系統管理員</term></tig></langSet>
+            </termEntry>
+            <termEntry id="roles">
+                <langSet xml:lang="en"><tig><term>roles</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>角色</term></tig></langSet>
+            </termEntry>
+            <termEntry id="servers">
+                <langSet xml:lang="en"><tig><term>servers</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>服務器</term></tig></langSet>
+            </termEntry>
+            <termEntry id="commands">
+                <langSet xml:lang="en"><tig><term>commands</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>指令</term></tig></langSet>
+            </termEntry>
+            <termEntry id="forces">
+                <langSet xml:lang="en"><tig><term>forces</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>勢力</term></tig></langSet>
+            </termEntry>
+            <termEntry id="surfaces">
+                <langSet xml:lang="en"><tig><term>surfaces</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>表面</term></tig></langSet>
+            </termEntry>
+            <termEntry id="members">
+                <langSet xml:lang="en"><tig><term>members</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>會員</term></tig></langSet>
             </termEntry>
         </body>
     </text>
