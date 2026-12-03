@@ -35,7 +35,7 @@ Commands.new("ratio", { "exp-commands_ratio.description" })
         for _, ingredient in ipairs(ingredients) do
             Commands.print{
                 ingredient.type == "item" and "exp-commands_ratio.item-out" or "exp-commands_ratio.fluid-out",
-                math.round(ingredient.amount * crafts_per_second, 3),
+                math.round(assert(ingredient.amount) * crafts_per_second, 3),
                 ingredient.name
             }
         end
