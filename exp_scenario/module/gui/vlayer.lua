@@ -214,14 +214,13 @@ function Elements.stats_table.calculate_display_data(surface_index)
     local items = Vlayer.get_items(surface_index)
     local allocated = Vlayer.get_allocated_items(surface_index)
     local result = {}
-    local index = 1
 
     for name, qnc in pairs(items) do
         for quality, count in pairs(qnc) do
             local alloc = allocated[name] and allocated[name][quality] or 0
             local value = alloc / max(count, 1)
 
-            result[index] = {
+            result[name .. quality] = {
                 name = name,
                 quality = quality,
                 value = value,
@@ -232,8 +231,6 @@ function Elements.stats_table.calculate_display_data(surface_index)
                     value * 100
                 ),
             }
-
-            index = index + 1
         end
     end
 
@@ -310,11 +307,30 @@ function Elements.stats_table.refresh(stats_table, display_data)
 
     for i=s_len + 1, s_len + 2 do
         local r = rows[i]
-        local disp = disp_item[i - s_len]
-        Elements.stat_bar.refresh(
-            r[2],
-            disp
-        )
+        local v = r[1].elem_value
+
+        if v then
+            local disp
+
+            if v.name and v.quality then
+                disp = disp_item[v.name .. v.quality]
+            else
+                disp = disp_item[v .. "normal"]
+            end
+
+            Elements.stat_bar.refresh(
+                r[2],
+                disp
+            )
+        else
+            Elements.stat_bar.refresh(
+                r[2],
+                {
+                    value = 0,
+                    caption = "0 / 0, 0.0%"
+                }
+            )
+        end
     end
 end
 
