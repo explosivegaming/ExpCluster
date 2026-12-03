@@ -523,6 +523,7 @@ function Vlayer.create_energy_interface(surface, position, player)
 
     local interface = assert(surface.create_entity{ name = interface_names.energy, position = position, force = "neutral" })
     register_interface(surface.index, interface, "energy", player)
+    interface.electric_interface_mode = defines.electric_interface_mode.solar_output
     interface.operable = false
     interface.electric_buffer_size = 0
     interface.power_production = 0
