@@ -317,10 +317,12 @@ function Elements.stats_table.refresh(stats_table, display_data)
                 disp = disp_item[v .. "normal"]
             end
 
-            Elements.stat_bar.refresh(
-                r[2],
-                disp
-            )
+            if disp then
+                Elements.stat_bar.refresh(
+                    r[2],
+                    disp
+                )
+            end
         else
             Elements.stat_bar.refresh(
                 r[2],
