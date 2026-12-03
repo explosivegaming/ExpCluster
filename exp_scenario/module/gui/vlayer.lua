@@ -63,11 +63,9 @@ local elem_filter = {
     }},
 }
 
-local quality_level_to_name = {}
 local quality_name_to_level = {}
 
 for _, q in pairs(prototypes.quality) do
-    quality_level_to_name[q.level] = q.name
     quality_name_to_level[q.name] = q.level
 end
 
