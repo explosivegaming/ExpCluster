@@ -55,7 +55,7 @@ local s_len = #stats
 local elem_filter = {
     solar = {{
         filter = "type",
-        name = "solar-panel",
+        type = "solar-panel",
     }},
     accumulator = {{
         filter = "type",
