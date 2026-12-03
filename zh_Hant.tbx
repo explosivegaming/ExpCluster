@@ -14,10 +14,6 @@
                 <langSet xml:lang="en"><tig><term>server</term></tig></langSet>
                 <langSet xml:lang="zh_Hant"><tig><term>服務器</term></tig></langSet>
             </termEntry>
-            <termEntry id="player">
-                <langSet xml:lang="en"><tig><term>player</term></tig></langSet>
-                <langSet xml:lang="zh_Hant"><tig><term>用戶</term></tig></langSet>
-            </termEntry>
             <termEntry id="user">
                 <langSet xml:lang="en"><tig><term>user</term></tig></langSet>
                 <langSet xml:lang="zh_Hant"><tig><term>用戶</term></tig></langSet>
@@ -41,6 +37,14 @@
             <termEntry id="command">
                 <langSet xml:lang="en"><tig><term>command</term></tig></langSet>
                 <langSet xml:lang="zh_Hant"><tig><term>指令</term></tig></langSet>
+            </termEntry>
+            <termEntry id="player">
+                <langSet xml:lang="en"><tig><term>player</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>用戶</term></tig></langSet>
+            </termEntry>
+            <termEntry id="admin">
+                <langSet xml:lang="en"><tig><term>admin</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>系統管理員</term></tig></langSet>
             </termEntry>
         </body>
     </text>
