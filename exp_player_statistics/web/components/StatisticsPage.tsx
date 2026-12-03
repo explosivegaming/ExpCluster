@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Button, Checkbox, Divider, Select, Space, Table } from "antd";
 import type { ColumnsType } from "antd/es/table";
 
-import { PageHeader, PageLayout, useColumnSearch, useTableQueryState, useUsers } from "@clusterio/web_ui";
+import { Link, PageHeader, PageLayout, useColumnSearch, useTableQueryState, useUsers } from "@clusterio/web_ui";
 
 import { PlayerStatistics, userStatistics } from "../../messages.js";
 import { usePlayerStatistics } from "..";
@@ -56,7 +56,10 @@ export default function StatisticsPage() {
 			title: "Player",
 			key: "player",
 			fixed: "left",
-			render: (_, player) => player.id,
+			className: "table-link-cell",
+			render: (_, player) => <Link to={`/users/${player.id}/view`} style={{ color: "inherit" }}>
+				{player.id}
+			</Link>,
 			sorter: (a, b) => strcmp(a.id, b.id),
 			sortOrder: tableState.sortOrder("player"),
 			filteredValue: tableState.filteredValue("player"),
