@@ -51,6 +51,18 @@ end
 
 local s_len = #stats
 
+--- Filters used for the different elem buttons
+local elem_filter = {
+    solar = {{
+        filter = "type",
+        name = "solar-panel",
+    }},
+    accumulator = {{
+        filter = "type",
+        type = "accumulator",
+    }},
+}
+
 local energy_suffixes = {
     { 1e15, "P" },
     { 1e12, "T" },
@@ -142,6 +154,17 @@ function Elements.stat_bar.refresh(stat_bar, display_data)
     stat_bar.caption = display_data.caption
 end
 
+--- Used to select the item to display
+--- @class ExpGui_Vlayer.elements.item_selector: ExpElement
+--- @overload fun(parent: LuaGuiElement, filter: table): LuaGuiElement
+Elements.item_selector = Gui.define("vlayer/item_selector")
+    :draw{
+        type = "choose-elem-button",
+        elem_type = "entity",
+        elem_filters = Gui.from_argument(1),
+        style = "slot_button",
+    }
+
 --- Table of a label and bar for each statistic
 --- @class ExpGui_Vlayer.elements.stats_table: ExpElement
 --- @field data table<LuaGuiElement, table<number, LuaGuiElement>> Bars keyed by statistic name
@@ -158,6 +181,17 @@ Elements.stats_table = Gui.define("vlayer/stats_table")
                 [2] = Elements.stat_bar(stats_table)
             }
         end
+
+        s[#s + 1] = {
+            [1] = Elements.item_selector(stats_table, elem_filter.solar),
+            [2] = Elements.stat_bar(stats_table)
+        }
+
+        s[#s + 1] = {
+            [1] = Elements.item_selector(stats_table, elem_filter.accumulator),
+            [2] = Elements.stat_bar(stats_table)
+        }
+
         def.data[stats_table] = s
         return stats_table
     end) --[[@as any]]
@@ -264,9 +298,7 @@ function Elements.stats_table.refresh(stats_table, display_data)
     local rows = Elements.stats_table.data[stats_table]
     local disp_stat = display_data.stat
     local disp_item = display_data.item
-    local r_len = #rows
-    local i_len = #disp_item
-    local s_i = s_len + i_len
+    local s_len = #disp_stat
 
     for i=1, s_len do
         Elements.stat_bar.refresh(
@@ -276,67 +308,13 @@ function Elements.stats_table.refresh(stats_table, display_data)
         )
     end
 
-    -- refresh existing
-    for i=s_len + 1, min(s_i, r_len) do
+    for i=s_len + 1, s_len + 2 do
         local r = rows[i]
         local disp = disp_item[i - s_len]
-        r[1].caption = format_string(
-            "%s [%s]",
-            disp.name,
-            disp.quality
-        )
         Elements.stat_bar.refresh(
             r[2],
             disp
         )
-    end
-
-    if s_i > r_len then
-        -- destroy
-        for i=s_i, r_len + 1, -1 do
-            local r = rows[i]
-            if r then
-                Gui.destroy_if_valid(r[1])
-                Gui.destroy_if_valid(r[2])
-                rows[i] = nil
-            end
-        end
-
-    else
-        -- build
-        for i=r_len + 1, s_i do
-            local disp = disp_item[i - s_len]
-            ---@diagnostic disable-next-line: missing-fields
-            rows[i] = {
-                [1] = Elements.stat_label(
-                    stats_table,
-                    {
-                        "",
-                        format_string(
-                            "[img=entity.%s]",
-                            disp.name
-                        ),
-                        {
-                            "?",
-                            prototypes.entity[disp.name].localised_name,
-                            disp.name,
-                        },
-                        format_string(
-                            " [%s]",
-                            disp.quality
-                        )
-                    }, 
-                    ""
-                ),
-                [2] = Elements.stat_bar(
-                    stats_table
-                )
-            }
-            Elements.stat_bar.refresh(
-                rows[i][2],
-                disp
-            )
-        end
     end
 end
 
