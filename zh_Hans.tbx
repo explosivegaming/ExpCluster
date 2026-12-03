@@ -46,6 +46,18 @@
                 <langSet xml:lang="en"><tig><term>admin</term></tig></langSet>
                 <langSet xml:lang="zh_Hans"><tig><term>系統管理員</term></tig></langSet>
             </termEntry>
+            <termEntry id="role">
+                <langSet xml:lang="en"><tig><term>role</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>角色</term></tig></langSet>
+            </termEntry>
+            <termEntry id="surface">
+                <langSet xml:lang="en"><tig><term>surface</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>表面</term></tig></langSet>
+            </termEntry>
+            <termEntry id="force">
+                <langSet xml:lang="en"><tig><term>force</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>勢力</term></tig></langSet>
+            </termEntry>
         </body>
     </text>
 </martif>
