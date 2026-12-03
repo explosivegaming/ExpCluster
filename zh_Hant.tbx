@@ -10,6 +10,10 @@
     </martifHeader>
     <text>
         <body>
+            <termEntry id="server">
+                <langSet xml:lang="en"><tig><term>server</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>服務器</term></tig></langSet>
+            </termEntry>
         </body>
     </text>
 </martif>
