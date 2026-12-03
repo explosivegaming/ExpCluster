@@ -214,11 +214,13 @@ function Elements.stats_table.calculate_display_data(surface_index)
     local result = {}
 
     for name, qnc in pairs(items) do
+        result[name] = {}
+
         for quality, count in pairs(qnc) do
             local alloc = allocated[name] and allocated[name][quality] or 0
             local value = alloc / max(count, 1)
 
-            result[name .. quality] = {
+            result[name][quality] = {
                 name = name,
                 quality = quality,
                 value = value,
@@ -303,10 +305,18 @@ function Elements.stats_table.refresh(stats_table, display_data)
 
             if v.name and v.quality then
                 ---@diagnostic disable-next-line: undefined-field
-                disp = disp_item[v.name .. v.quality]
+                disp = disp_item[v.name]
+
+                if disp then
+                    disp = disp[v.quality]
+                end
             else
                 ---@diagnostic disable-next-line: undefined-field
-                disp = disp_item[v .. "normal"]
+                disp = disp_item[v]
+
+                if disp then
+                    disp = disp["normal"]
+                end
             end
 
             if disp then
