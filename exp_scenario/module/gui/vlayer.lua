@@ -163,7 +163,7 @@ Elements.item_selector = Gui.define("vlayer/item_selector")
         elem_type = "entity",
         elem_filters = Gui.from_argument(1),
         style = "slot_button",
-    }
+    } --[[@as any]]
 
 --- Table of a label and bar for each statistic
 --- @class ExpGui_Vlayer.elements.stats_table: ExpElement
@@ -175,22 +175,20 @@ Elements.stats_table = Gui.define("vlayer/stats_table")
         --- @cast def ExpGui_Vlayer.elements.stats_table
         local stats_table = Gui.elements.scroll_table(parent, gui_width.main, 2, "stats")
         local s = {}
-        for i, stat in ipairs(stats) do
-            s[i] = {
-                [1] = Elements.stat_label(stats_table, stat.caption, stat.tooltip),
+
+        for _, v in ipairs({"solar", "accumulator"}) do
+            s[#s + 1] = {
+                [1] = Elements.item_selector(stats_table, elem_filter[v]),
                 [2] = Elements.stat_bar(stats_table)
             }
         end
 
-        s[#s + 1] = {
-            [1] = Elements.item_selector(stats_table, elem_filter.solar),
-            [2] = Elements.stat_bar(stats_table)
-        }
-
-        s[#s + 1] = {
-            [1] = Elements.item_selector(stats_table, elem_filter.accumulator),
-            [2] = Elements.stat_bar(stats_table)
-        }
+        for i, stat in ipairs(stats) do
+            s[#s + 1] = {
+                [1] = Elements.stat_label(stats_table, stat.caption, stat.tooltip),
+                [2] = Elements.stat_bar(stats_table)
+            }
+        end
 
         def.data[stats_table] = s
         return stats_table
@@ -296,15 +294,7 @@ function Elements.stats_table.refresh(stats_table, display_data)
     local disp_stat = display_data.stat
     local disp_item = display_data.item
 
-    for i=1, s_len do
-        Elements.stat_bar.refresh(
-            rows[i][2],
-            ---@diagnostic disable-next-line: need-check-nil
-            disp_stat[stats[i].name]
-        )
-    end
-
-    for i=s_len + 1, s_len + 2 do
+    for i=1, 2 do
         local r = rows[i]
         local v = r[1].elem_value
 
@@ -325,6 +315,7 @@ function Elements.stats_table.refresh(stats_table, display_data)
                     disp
                 )
             end
+
         else
             Elements.stat_bar.refresh(
                 r[2],
@@ -334,6 +325,14 @@ function Elements.stats_table.refresh(stats_table, display_data)
                 }
             )
         end
+    end
+
+    for i=3, s_len + 2 do
+        Elements.stat_bar.refresh(
+            rows[i][2],
+            ---@diagnostic disable-next-line: need-check-nil
+            disp_stat[stats[i].name]
+        )
     end
 end
 
