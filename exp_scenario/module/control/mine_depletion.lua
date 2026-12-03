@@ -120,7 +120,7 @@ local function try_deconstruct_nearby_beacon(entity)
 
             -- Deconstruct the beacon
             if not beacon_in_use then
-                order_deconstruction_async:start_after(10, { name = b.name, position = b.position })
+                order_deconstruction_async:start_after(10, b)
             end
         end
     end
