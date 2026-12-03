@@ -63,6 +63,14 @@ local elem_filter = {
     }},
 }
 
+local quality_level_to_name = {}
+local quality_name_to_level = {}
+
+for _, q in pairs(prototypes.quality) do
+    quality_level_to_name[q.level] = q.name
+    quality_name_to_level[q.name] = q.level
+end
+
 local energy_suffixes = {
     { 1e15, "P" },
     { 1e12, "T" },
@@ -214,13 +222,11 @@ function Elements.stats_table.calculate_display_data(surface_index)
     local result = {}
 
     for name, qnc in pairs(items) do
-        result[name] = {}
-
         for quality, count in pairs(qnc) do
             local alloc = allocated[name] and allocated[name][quality] or 0
             local value = alloc / max(count, 1)
 
-            result[name][quality] = {
+            result[name .. quality] = {
                 name = name,
                 quality = quality,
                 value = value,
@@ -305,18 +311,10 @@ function Elements.stats_table.refresh(stats_table, display_data)
 
             if v.name and v.quality then
                 ---@diagnostic disable-next-line: undefined-field
-                disp = disp_item[v.name]
-
-                if disp then
-                    disp = disp[v.quality]
-                end
+                disp = disp_item[v.name .. quality_name_to_level[v.quality]]
             else
                 ---@diagnostic disable-next-line: undefined-field
-                disp = disp_item[v]
-
-                if disp then
-                    disp = disp["normal"]
-                end
+                disp = disp_item[v .. 0]
             end
 
             if disp then
