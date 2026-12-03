@@ -56,6 +56,8 @@ local function on_entity_damaged(event)
     local message
     local cause = event.cause
     local entity = event.entity
+    if not entity or not entity.valid then return end
+    if not cause or not cause.valid then return end
 
     -- Check which message to display
     if config.show_player_health and entity.name == "character" then

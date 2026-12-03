@@ -595,12 +595,24 @@ function Commands._prototype:register(callback)
 end
 
 --- Run a callback for a command in the same way the command processor would, note no type validation is performed
+--- Optional arguments which are nil will use their default if one was provided
 --- @param self ExpCommand
 --- @param player LuaPlayer
 --- @param ... any
 function Commands._metatable.__call(self, player, ...)
+    local arguments = table.pack(...)
+    for index, argument in ipairs(self.arguments) do
+        if arguments[index] == nil then
+            if type(argument.default) == "function" then
+                arguments[index] = argument.default(player)
+            else
+                arguments[index] = argument.default
+            end
+        end
+    end
+
     _print_player = player
-    local status, status_msg = self.callback(player, ...)
+    local status, status_msg = self.callback(player, table.unpack(arguments, 1, math.max(arguments.n, #self.arguments)))
     if status == nil then
         local _, msg = Commands.status.success()
         Commands.print(msg)
