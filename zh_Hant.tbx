@@ -14,6 +14,34 @@
                 <langSet xml:lang="en"><tig><term>server</term></tig></langSet>
                 <langSet xml:lang="zh_Hant"><tig><term>服務器</term></tig></langSet>
             </termEntry>
+            <termEntry id="player">
+                <langSet xml:lang="en"><tig><term>player</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>用戶</term></tig></langSet>
+            </termEntry>
+            <termEntry id="user">
+                <langSet xml:lang="en"><tig><term>user</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>用戶</term></tig></langSet>
+            </termEntry>
+            <termEntry id="moderator">
+                <langSet xml:lang="en"><tig><term>moderator</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>管理員</term></tig></langSet>
+            </termEntry>
+            <termEntry id="administrator">
+                <langSet xml:lang="en"><tig><term>administrator</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>系統管理員</term></tig></langSet>
+            </termEntry>
+            <termEntry id="member">
+                <langSet xml:lang="en"><tig><term>member</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>會員</term></tig></langSet>
+            </termEntry>
+            <termEntry id="vlayer">
+                <langSet xml:lang="en"><tig><term>vlayer</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>vlayer</term></tig></langSet>
+            </termEntry>
+            <termEntry id="command">
+                <langSet xml:lang="en"><tig><term>command</term></tig></langSet>
+                <langSet xml:lang="zh_Hant"><tig><term>指令</term></tig></langSet>
+            </termEntry>
         </body>
     </text>
 </martif>
