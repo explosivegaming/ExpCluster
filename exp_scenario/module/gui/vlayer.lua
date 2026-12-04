@@ -52,16 +52,16 @@ end
 local s_len = #stats
 
 --- Filters used for the different elem buttons
-local elem_filter = {
-    solar = {{
-        filter = "type",
-        type = "solar-panel",
-    }},
-    accumulator = {{
-        filter = "type",
-        type = "accumulator",
-    }},
-}
+local elem_filter = {}
+
+for _, c in pairs(items.allowed_categories) do
+    for _, name in pairs(c) do
+        elem_filter[#elem_filter] = {
+            filter = "type",
+            type = name,
+        }
+    end
+end
 
 local quality_name_to_level = {}
 
@@ -142,15 +142,9 @@ Elements.stat_bar = Gui.define("vlayer/stat_bar")
 --- @field value number Fraction the bar is filled
 --- @field caption string
 
---- @class ExpGui_Vlayer.elements.stat_bar.item_display_data
---- @field name string Name of item
---- @field quality number Quality level
---- @field value number Fraction the bar is filled
---- @field caption string
-
 --- @class ExpGui_Vlayer.elements.stats_table.display_data
 --- @field stat table<string, ExpGui_Vlayer.elements.stat_bar.display_data>
---- @field item table<number, ExpGui_Vlayer.elements.stat_bar.item_display_data>
+--- @field item table<string, ExpGui_Vlayer.elements.stat_bar.display_data>
 
 --- Refresh a bar
 --- @param stat_bar LuaGuiElement
@@ -225,8 +219,6 @@ function Elements.stats_table.calculate_display_data(surface_index)
             local value = alloc / max(count, 1)
 
             result[name .. quality] = {
-                name = name,
-                quality = quality,
                 value = value,
                 caption = format_string(
                     "%s / %s, %.1f %%",
