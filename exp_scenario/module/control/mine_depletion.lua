@@ -219,12 +219,12 @@ local try_deconstruct_miner =
         if prevent_deconstruction(entity) then return end
 
         -- Check if there are any resources remaining for the miner
-        local resources = entity.surface.find_entities_filtered{
-            type = "resource",
-            area = entity.mining_area,
-        }
-
         if entity.status ~= defines.entity_status.no_minable_resources then
+            local resources = entity.surface.find_entities_filtered{
+                type = "resource",
+                area = entity.mining_area,
+            }
+
             for _, resource in ipairs(resources) do
                 if resource.amount > 0 then return end
             end
