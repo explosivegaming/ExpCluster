@@ -74,6 +74,7 @@ Elements.view_button = Gui.define("circuit_viewer/view_button")
         controls = Gui.from_argument(1),
     }
     :on_click(function(def, parent, view_button)
+        ---@diagnostic disable-next-line: undefined-field
         local player = game.players[parent.player_index] --[[@as LuaPlayer]]
         local entity = def.data[view_button].entity --[[@as LuaEntity]]
         player.print(entity.gps_tag)
