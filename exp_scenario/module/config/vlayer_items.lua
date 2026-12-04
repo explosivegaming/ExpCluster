@@ -2,7 +2,7 @@
 -- @config Vlayer-Items
 
 return {
-    --- @type table<string, string>
+    --- @type table<string, string[]>
     allowed_categories = { -- List of categories allowed in vlayer storage
         ["production"] = {
             "solar-panel"
