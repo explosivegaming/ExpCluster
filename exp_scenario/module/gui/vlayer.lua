@@ -6,6 +6,7 @@ local Gui = require("modules/exp_gui")
 local Roles = require("modules/exp_roles")
 local Colors = require("modules/exp_util/include/color")
 local Vlayer = require("modules/exp_scenario/control/vlayer")
+local items = require("modules/exp_scenario/config/vlayer_items")
 local Feature = require("modules/exp_scenario/features")
 local feature, config = Vlayer.feature, Vlayer.config
 local format_number = require("util").format_number
