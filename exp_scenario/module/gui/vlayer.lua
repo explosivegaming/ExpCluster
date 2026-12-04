@@ -55,19 +55,16 @@ local elem_filter = {}
 
 for _, c in pairs(config_items.allowed_categories) do
     for _, name in pairs(c) do
-        table.insert(
-            elem_filter,
-            {
-                filter = "type",
-                type = name,
-                mode = "or",
-            }
-        )
+        local e_len = #elem_filter
+        elem_filter[e_len] = {
+            filter = "type",
+            type = name,
+            mode = e_len > 0 and "or" or nil,
+        }
     end
 end
 
 local s_len = #stats
-local e_len = #elem_filter
 
 local quality_name_to_level = {}
 
@@ -182,7 +179,7 @@ Elements.stats_table = Gui.define("vlayer/stats_table")
         local stats_table = Gui.elements.scroll_table(parent, gui_width.main, 2, "stats")
         local s = {}
 
-        for i=1, e_len do
+        for i=1, 2 do
             s[i] = {
                 [1] = Elements.item_selector(stats_table, elem_filter),
                 [2] = Elements.stat_bar(stats_table)
@@ -190,7 +187,7 @@ Elements.stats_table = Gui.define("vlayer/stats_table")
         end
 
         for i, stat in ipairs(stats) do
-            s[i + e_len] = {
+            s[i + 2] = {
                 [1] = Elements.stat_label(stats_table, stat.caption, stat.tooltip),
                 [2] = Elements.stat_bar(stats_table)
             }
@@ -298,7 +295,7 @@ function Elements.stats_table.refresh(stats_table, display_data)
     local disp_stat = display_data.stat
     local disp_item = display_data.item
 
-    for i=1, e_len do
+    for i=1, 2 do
         local r = rows[i]
         local v = r[1].elem_value
 
@@ -331,11 +328,11 @@ function Elements.stats_table.refresh(stats_table, display_data)
         end
     end
 
-    for i=e_len + 1, s_len + e_len do
+    for i=3, s_len + 2 do
         Elements.stat_bar.refresh(
             rows[i][2],
             ---@diagnostic disable-next-line: need-check-nil
-            disp_stat[stats[i - e_len].name]
+            disp_stat[stats[i - 2].name]
         )
     end
 end
