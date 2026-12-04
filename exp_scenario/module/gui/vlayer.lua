@@ -60,6 +60,7 @@ for _, c in pairs(config_items.allowed_categories) do
         elem_filter[#elem_filter] = {
             filter = "type",
             type = name,
+            mode = "and",
         }
     end
 end
