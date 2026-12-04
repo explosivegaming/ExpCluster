@@ -13,7 +13,6 @@ local feature, config = Feature.register("mine_depletion", {
 
 local min = math.min
 local max = math.max
-local ceil = math.ceil
 local floor = math.floor
 
 --- Orders the deconstruction of an entity by its own force
@@ -142,13 +141,12 @@ local function try_reconstruct_fluid(entity)
         [pos_x .. "," .. pos_y] = true
     }
 
-    local half_tile_height = ceil(entity.tile_height / 2)
-    local half_tile_width = ceil(entity.tile_width / 2)
+    local bounding_box = entity.bounding_box
     local max_restriction = {
-        lx = pos_x - half_tile_width,
-        ly = pos_y - half_tile_height,
-        rx = pos_x + half_tile_width,
-        ry = pos_y + half_tile_height,
+        lx = floor(bounding_box.left_top.x) - 1,
+        ly = floor(bounding_box.left_top.y) - 1,
+        rx = floor(bounding_box.right_bottom.x) + 1,
+        ry = floor(bounding_box.right_bottom.y) + 1,
     }
 
     -- points to origin
@@ -159,51 +157,29 @@ local function try_reconstruct_fluid(entity)
             local p_y = floor(p.y)
             points_placed[p_x .. "," .. p_y] = true
 
-            if (p_x == max_restriction.lx or p_x == max_restriction.rx)
-            and (p_y ~= max_restriction.ly or p_y ~= max_restriction.ry) then
-                create_entity_param.position.y = p_y
+            p_y = p_y +
+                (p_y == max_restriction.ly and 1 or 0) +
+                (p_y == max_restriction.ry and -1 or 0)
 
-                for x = min(p_x, pos_x) + (p_x == max_restriction.lx and 1 or 0), max(p_x, pos_x) + (p_x == max_restriction.rx and -1 or 0) do
-                    local pn = x .. "," .. p_y
-                    if not points_placed[pn] then
-                        points_placed[pn] = true
-                        create_entity_param.position.x = x
-                        create_entity(create_entity_param)
-                    end
+            create_entity_param.position.y = p_y
+
+            for x = min(p_x, pos_x) + (p_x == max_restriction.lx and 1 or 0), max(p_x, pos_x) + (p_x == max_restriction.rx and -1 or 0) do
+                local pn = x .. "," .. p_y
+                if not points_placed[pn] then
+                    points_placed[pn] = true
+                    create_entity_param.position.x = x
+                    create_entity(create_entity_param)
                 end
+            end
 
-                create_entity_param.position.x = pos_x
+            create_entity_param.position.x = pos_x
 
-                for y = min(p_y, pos_y), max(p_y, pos_y) do
-                    local pn = pos_x .. "," .. y
-                    if not points_placed[pn] then
-                        points_placed[pn] = true
-                        create_entity_param.position.y = y
-                        create_entity(create_entity_param)
-                    end
-                end
-
-            else
-                create_entity_param.position.x = pos_x
-
-                for y = min(p_y, pos_y) + (p_y == max_restriction.ly and 1 or 0), max(p_y, pos_y) + (p_y == max_restriction.ry and -1 or 0) do
-                    local pn = pos_x .. "," .. y
-                    if not points_placed[pn] then
-                        points_placed[pn] = true
-                        create_entity_param.position.y = y
-                        create_entity(create_entity_param)
-                    end
-                end
-
-                create_entity_param.position.y = p_y
-
-                for x = min(p_x, pos_x), max(p_x, pos_x) do
-                    local pn = x .. "," .. p_y
-                    if not points_placed[pn] then
-                        points_placed[pn] = true
-                        create_entity_param.position.x = x
-                        create_entity(create_entity_param)
-                    end
+            for y = min(p_y, pos_y), max(p_y, pos_y) do
+                local pn = pos_x .. "," .. y
+                if not points_placed[pn] then
+                    points_placed[pn] = true
+                    create_entity_param.position.y = y
+                    create_entity(create_entity_param)
                 end
             end
         end
