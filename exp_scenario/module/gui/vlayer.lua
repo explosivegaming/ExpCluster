@@ -6,7 +6,6 @@ local Gui = require("modules/exp_gui")
 local Roles = require("modules/exp_roles")
 local Colors = require("modules/exp_util/include/color")
 local Vlayer = require("modules/exp_scenario/control/vlayer")
-local config_items = require("modules/exp_scenario/config/vlayer_items")
 local Feature = require("modules/exp_scenario/features")
 local feature, config = Vlayer.feature, Vlayer.config
 local format_number = require("util").format_number
@@ -51,20 +50,17 @@ for _, name in ipairs{ "production", "sustained", "capacity", "surface-area" } d
 end
 
 --- Filters used for the different elem buttons
-local elem_filter = {}
-
-for _, c in pairs(config_items.allowed_categories) do
-    for _, name in pairs(c) do
-        table.insert(
-            elem_filter,
-            {
-                filter = "type",
-                type = name,
-                mode = #elem_filter > 0 and "or" or nil,
-            }
-        )
-    end
-end
+local elem_filter = {
+    {
+        filter = "type",
+        type = "solar-panel",
+    },
+    {
+        filter = "type",
+        type = "accumulator",
+        mode = "or",
+    }
+}
 
 local s_len = #stats
 local quality_name_to_level = {}
