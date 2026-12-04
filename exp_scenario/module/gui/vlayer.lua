@@ -54,6 +54,7 @@ local elem_filter = {
     {
         filter = "type",
         type = "solar-panel",
+        mode = "or",
     },
     {
         filter = "type",
