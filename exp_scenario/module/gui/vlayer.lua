@@ -55,13 +55,16 @@ local s_len = #stats
 --- Filters used for the different elem buttons
 local elem_filter = {}
 
-for _, c in pairs(config_items.allowed_categories) do
-    for _, name in pairs(c) do
-        elem_filter[#elem_filter] = {
-            filter = "type",
-            type = name,
-            mode = "and",
-        }
+for c, _ in pairs(config_items.allowed_categories) do
+    for _, name in pairs(config_items.allowed_categories[c]) do
+        table.insert(
+            elem_filter,
+            {
+                filter = "type",
+                type = name,
+                mode = "and",
+            }
+        )
     end
 end
 
