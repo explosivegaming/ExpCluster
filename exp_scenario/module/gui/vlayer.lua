@@ -65,7 +65,6 @@ for _, c in pairs(config_items.allowed_categories) do
 end
 
 local s_len = #stats
-
 local quality_name_to_level = {}
 
 for _, q in pairs(prototypes.quality) do
