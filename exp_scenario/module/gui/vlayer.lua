@@ -55,12 +55,14 @@ local elem_filter = {}
 
 for _, c in pairs(config_items.allowed_categories) do
     for _, name in pairs(c) do
-        local e_len = #elem_filter
-        elem_filter[e_len] = {
-            filter = "type",
-            type = name,
-            mode = e_len > 0 and "or" or nil,
-        }
+        table.insert(
+            elem_filter,
+            {
+                filter = "type",
+                type = name,
+                mode = #elem_filter > 0 and "or" or nil,
+            }
+        )
     end
 end
 
