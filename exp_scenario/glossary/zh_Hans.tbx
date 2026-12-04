@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE martif PUBLIC "ISO 12200:1999A//DTD MARTIF core (DXFcdV04)//EN" "TBXcdv04.dtd">
+<martif type="TBX" xml:lang="en">
+    <martifHeader>
+        <fileDesc>
+            <sourceDesc>
+                <p>Weblate Glossary</p>
+            </sourceDesc>
+        </fileDesc>
+    </martifHeader>
+    <text>
+        <body>
+            <termEntry id="server">
+                <langSet xml:lang="en"><tig><term>server</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>服務器</term></tig></langSet>
+            </termEntry>
+            <termEntry id="user">
+                <langSet xml:lang="en"><tig><term>user</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>用戶</term></tig></langSet>
+            </termEntry>
+            <termEntry id="moderator">
+                <langSet xml:lang="en"><tig><term>moderator</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>管理員</term></tig></langSet>
+            </termEntry>
+            <termEntry id="administrator">
+                <langSet xml:lang="en"><tig><term>administrator</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>系統管理員</term></tig></langSet>
+            </termEntry>
+            <termEntry id="member">
+                <langSet xml:lang="en"><tig><term>member</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>會員</term></tig></langSet>
+            </termEntry>
+            <termEntry id="vlayer">
+                <langSet xml:lang="en"><tig><term>vlayer</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>vlayer</term></tig></langSet>
+            </termEntry>
+            <termEntry id="command">
+                <langSet xml:lang="en"><tig><term>command</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>指令</term></tig></langSet>
+            </termEntry>
+            <termEntry id="admin">
+                <langSet xml:lang="en"><tig><term>admin</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>系統管理員</term></tig></langSet>
+            </termEntry>
+            <termEntry id="role">
+                <langSet xml:lang="en"><tig><term>role</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>角色</term></tig></langSet>
+            </termEntry>
+            <termEntry id="surface">
+                <langSet xml:lang="en"><tig><term>surface</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>表面</term></tig></langSet>
+            </termEntry>
+            <termEntry id="force">
+                <langSet xml:lang="en"><tig><term>force</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>勢力</term></tig></langSet>
+            </termEntry>
+            <termEntry id="player">
+                <langSet xml:lang="en"><tig><term>player</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>用戶</term></tig></langSet>
+            </termEntry>
+            <termEntry id="users">
+                <langSet xml:lang="en"><tig><term>users</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>用戶</term></tig></langSet>
+            </termEntry>
+            <termEntry id="players">
+                <langSet xml:lang="en"><tig><term>players</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>用戶</term></tig></langSet>
+            </termEntry>
+            <termEntry id="admins">
+                <langSet xml:lang="en"><tig><term>admins</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>系統管理員</term></tig></langSet>
+            </termEntry>
+            <termEntry id="roles">
+                <langSet xml:lang="en"><tig><term>roles</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>角色</term></tig></langSet>
+            </termEntry>
+            <termEntry id="servers">
+                <langSet xml:lang="en"><tig><term>servers</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>服務器</term></tig></langSet>
+            </termEntry>
+            <termEntry id="commands">
+                <langSet xml:lang="en"><tig><term>commands</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>指令</term></tig></langSet>
+            </termEntry>
+            <termEntry id="forces">
+                <langSet xml:lang="en"><tig><term>forces</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>勢力</term></tig></langSet>
+            </termEntry>
+            <termEntry id="surfaces">
+                <langSet xml:lang="en"><tig><term>surfaces</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>表面</term></tig></langSet>
+            </termEntry>
+            <termEntry id="members">
+                <langSet xml:lang="en"><tig><term>members</term></tig></langSet>
+                <langSet xml:lang="zh_Hans"><tig><term>會員</term></tig></langSet>
+            </termEntry>
+        </body>
+    </text>
+</martif>
