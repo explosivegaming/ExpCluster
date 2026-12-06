@@ -11,6 +11,7 @@ local feature, config = Feature.register("vlayer", {
     unlimited_capacity = false, -- an unlimited energy capacity, accumulators are not required
     unlimited_surface_area = false, -- an unlimited surface area, landfill is not required
     global_surface = false, -- every surface point to the main surface, allowing sharing of power and item
+    gui_disp_amount = 2, -- How many rows of item on the GUI
     landfill_area = 20, -- How much area a landfill provide
     interface_limit = { -- how many of each interface per surface can exist
         energy = 1, -- >1 allows for disconnected power networks to receive power

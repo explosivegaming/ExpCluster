@@ -400,6 +400,7 @@ export const features: Feature[] = [
 			bool("unlimited_capacity", "Unlimited capacity", "Energy storage without accumulators", false),
 			bool("unlimited_surface_area", "Unlimited area", "Place items without landfill", false),
 			bool("global_surface", "Power and item sharing", "Every surface point to the main surface, allowing sharing of power and item", false),
+			num("gui_disp_amount", "GUI item rows", "How many rows of item on the GUI", 2, 1),
 			num("landfill_area", "Landfill area", "How much area a landfill provide", 20, 1),
 			num("interface_limit.energy", "Energy interfaces", "Per surface setting. More than one lets disconnected power networks receive power. 0 means disabled, -1 means unlimited.", 1, -1),
 			num("interface_limit.circuit", "Circuit interfaces", "Per surface setting. How many circuit interfaces can exist. 0 means disabled, -1 means unlimited.", -1, -1),

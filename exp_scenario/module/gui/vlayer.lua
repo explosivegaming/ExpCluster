@@ -180,7 +180,7 @@ Elements.stats_table = Gui.define("vlayer/stats_table")
         local stats_table = Gui.elements.scroll_table(parent, gui_width.main, 2, "stats")
         local s = {}
 
-        for i=1, 2 do
+        for i=1, config.gui_disp_amount do
             s[i] = {
                 [1] = Elements.item_selector(stats_table, elem_filter),
                 [2] = Elements.stat_bar(stats_table)
@@ -188,7 +188,7 @@ Elements.stats_table = Gui.define("vlayer/stats_table")
         end
 
         for i, stat in ipairs(stats) do
-            s[i + 2] = {
+            s[i + config.gui_disp_amount] = {
                 [1] = Elements.stat_label(stats_table, stat.caption, stat.tooltip),
                 [2] = Elements.stat_bar(stats_table)
             }
@@ -296,7 +296,7 @@ function Elements.stats_table.refresh(stats_table, display_data)
     local disp_stat = display_data.stat
     local disp_item = display_data.item
 
-    for i=1, 2 do
+    for i=1, config.gui_disp_amount do
         local r = rows[i]
         local v = r[1].elem_value
 
@@ -329,11 +329,11 @@ function Elements.stats_table.refresh(stats_table, display_data)
         end
     end
 
-    for i=3, s_len + 2 do
+    for i=config.gui_disp_amount + 1, s_len + config.gui_disp_amount do
         Elements.stat_bar.refresh(
             rows[i][2],
             ---@diagnostic disable-next-line: need-check-nil
-            disp_stat[stats[i - 2].name]
+            disp_stat[stats[i - config.gui_disp_amount].name]
         )
     end
 end
