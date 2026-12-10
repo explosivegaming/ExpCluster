@@ -16,19 +16,13 @@ lib.Link.register(messages.AssignmentUpdateRequest);
 
 const logger = { child: () => logger, info: () => {}, warn: () => {}, error: () => {}, verbose: () => {} };
 
-// Silence the singleton logger to avoid polluting the test output
-lib.logger.silent = true;
-t.after(() => {
-	lib.logger.silent = false;
-});
-
 /** Build a plugin around a real controller, which is side effect free while not started. */
 async function startPlugin(t2, { roles = [] } = {}) {
 	const controllerConfig = new lib.ControllerConfig("controller", {
 		"controller.database_directory": t2.testdir(),
 		"controller.default_role_id": lib.Role.DefaultPlayerRoleId,
 	});
-	const controller = new Controller(logger, [], controllerConfig);
+	const controller = new Controller(logger, logger, [], controllerConfig);
 	for (const role of roles) {
 		controller.roles.set(role);
 	}
@@ -54,7 +48,7 @@ const role = (id, name, permissions = []) => new lib.Role(id, name, "", new Set(
 
 t.test("entrypoint", async t2 => {
 	const controllerConfig = new lib.ControllerConfig("controller", { "controller.database_directory": t2.testdir() });
-	const controller = new Controller(logger, [], controllerConfig);
+	const controller = new Controller(logger, logger, [], controllerConfig);
 	await entrypoint({ controller, logger, plugin: { name: "exp_roles" }, metrics: undefined });
 	for (const hook of ["save", "shutdown", "controllerConfigFieldChanged", "playerEvent"]) {
 		t2.ok([...controller.hooks[hook].attached].includes("exp_roles"), `attached to ${hook}`);

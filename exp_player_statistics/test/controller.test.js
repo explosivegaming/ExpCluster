@@ -12,12 +12,6 @@ for (const Message of pluginDeclaration.messages) {
 
 const logger = { child: () => logger, info: () => {}, warn: () => {}, error: () => {}, verbose: () => {} };
 
-// Silence the singleton logger to avoid polluting the test output
-lib.logger.silent = true;
-t.after(() => {
-	lib.logger.silent = false;
-});
-
 const fromInstance = lib.Address.fromShorthand({ instanceId: 1 });
 
 /** Run the plugin on a real controller, which is side effect free while not started, returns its handlers. */
@@ -25,7 +19,7 @@ async function startPlugin(t2, databaseDirectory = t2.testdir()) {
 	const controllerConfig = new lib.ControllerConfig("controller", {
 		"controller.database_directory": databaseDirectory,
 	});
-	const controller = new Controller(logger, [], controllerConfig);
+	const controller = new Controller(logger, logger, [], controllerConfig);
 
 	const state = { broadcasts: [] };
 	controller.subscriptions.broadcast = event => {

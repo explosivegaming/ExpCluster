@@ -12,11 +12,6 @@ lib.addPluginConfigFields([pluginDeclaration]);
 
 const logger = { child: () => logger, info: () => {}, warn: () => {}, error: () => {}, verbose: () => {} };
 
-lib.logger.silent = true;
-t.after(() => {
-	lib.logger.silent = false;
-});
-
 const alice = { id: "100", name: "Alice" };
 const bob = { id: "200", name: "Bob" };
 
@@ -31,7 +26,7 @@ async function startPlugin(t2, { config = {} } = {}) {
 		"controller.auth_secret": Buffer.from("test secret").toString("base64"),
 		...config,
 	});
-	const controller = new Controller(logger, [], controllerConfig);
+	const controller = new Controller(logger, logger, [], controllerConfig);
 	for (const name of ["Player1", "Player2", "Player3", "Player4"]) {
 		controller.users.createUser(name);
 	}
@@ -56,7 +51,7 @@ async function link(plugin, session, playerName) {
 
 t.test("entrypoint", async t2 => {
 	const controllerConfig = new lib.ControllerConfig("controller", { "controller.database_directory": t2.testdir() });
-	const controller = new Controller(logger, [], controllerConfig);
+	const controller = new Controller(logger, logger, [], controllerConfig);
 	await entrypoint({ controller, logger, plugin: { name: "exp_discord_auth" }, metrics: undefined });
 	for (const hook of ["save", "shutdown"]) {
 		t2.ok([...controller.hooks[hook].attached].includes("exp_discord_auth"), `attached to ${hook}`);

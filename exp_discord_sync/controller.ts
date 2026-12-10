@@ -37,10 +37,11 @@ export class ControllerPlugin {
 		const controller = context.controller;
 		const databaseDirectory = controller.config.get("controller.database_directory");
 
-		const mappings = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider(
-			path.join(databaseDirectory, "exp_discord_sync", "role_mappings.json"),
-			messages.RoleMappingRecord.fromJSON.bind(messages.RoleMappingRecord),
-		));
+		const mappings = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+			logger: context.logger,
+			filePath: path.join(databaseDirectory, "exp_discord_sync", "role_mappings.json"),
+			fromJson: messages.RoleMappingRecord.fromJSON.bind(messages.RoleMappingRecord),
+		}));
 
 		const discordAuth = await context.plugins.waitFor<DiscordAuth>("exp_discord_auth");
 		const token = () => controller.config.get("exp_discord_sync.bot_token") ?? "";

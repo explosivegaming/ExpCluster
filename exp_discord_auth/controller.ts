@@ -106,10 +106,11 @@ export class ControllerPlugin {
 		const controller = context.controller;
 		const databaseDirectory = controller.config.get("controller.database_directory");
 
-		const accounts = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider(
-			path.join(databaseDirectory, "exp_discord_auth", "accounts.json"),
-			messages.DiscordAccountRecord.fromJSON.bind(messages.DiscordAccountRecord),
-		));
+		const accounts = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+			logger: context.logger,
+			filePath: path.join(databaseDirectory, "exp_discord_auth", "accounts.json"),
+			fromJson: messages.DiscordAccountRecord.fromJSON.bind(messages.DiscordAccountRecord),
+		}));
 
 		return new ControllerPlugin(controller, context.logger, context.plugin.name, accounts);
 	}
