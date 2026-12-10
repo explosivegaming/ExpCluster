@@ -43,7 +43,7 @@ async function startPlugin(
 		},
 	};
 	const instance = new Instance(
-		{ assignGamePort: () => 1 }, new TestConnector(), t2.testdir(), instanceConfig, server
+		{ assignGamePort: () => 1, logger }, new TestConnector(), t2.testdir(), instanceConfig, server
 	);
 	instance.sendTo = async (dst, request) => {
 		state.sent.push(request);

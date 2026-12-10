@@ -37,7 +37,7 @@ async function startPlugin(t2, { status = "running", stats = { Kills: 3 } } = {}
 		handle: (name, handler) => ipc.set(name, handler),
 	};
 	const instance = new Instance(
-		{ assignGamePort: () => 1 }, new TestConnector(), t2.testdir(), instanceConfig, server
+		{ assignGamePort: () => 1, logger }, new TestConnector(), t2.testdir(), instanceConfig, server
 	);
 	instance.sendRcon = async command => {
 		state.rcons.push(command);

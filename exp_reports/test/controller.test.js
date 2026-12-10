@@ -14,12 +14,6 @@ lib.addPluginConfigFields([pluginDeclaration]);
 
 const logger = { child: () => logger, info: () => {}, warn: () => {}, error: () => {}, verbose: () => {} };
 
-// Silence the singleton logger to avoid polluting the test output
-lib.logger.silent = true;
-t.after(() => {
-	lib.logger.silent = false;
-});
-
 const fromInstance = lib.Address.fromShorthand({ instanceId: 1 });
 const fromUnknownInstance = lib.Address.fromShorthand({ instanceId: 9 });
 const fromControl = lib.Address.fromShorthand({ controlId: 7 });
@@ -30,7 +24,7 @@ async function startPlugin(t2, { config = {}, files = {} } = {}) {
 		"controller.database_directory": t2.testdir(files),
 		...config,
 	});
-	const controller = new Controller(logger, [], controllerConfig);
+	const controller = new Controller(logger, logger, [], controllerConfig);
 
 	const instanceConfig = new lib.InstanceConfig("controller");
 	instanceConfig.set("instance.id", 1);
@@ -96,7 +90,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 
 t.test("entrypoint", async t2 => {
 	const controllerConfig = new lib.ControllerConfig("controller", { "controller.database_directory": t2.testdir() });
-	const controller = new Controller(logger, [], controllerConfig);
+	const controller = new Controller(logger, logger, [], controllerConfig);
 	await entrypoint({ controller, logger, plugin: { name: "exp_reports" }, metrics: undefined });
 	for (const hook of ["playerEvent", "save"]) {
 		t2.ok([...controller.hooks[hook].attached].includes("exp_reports"), `attached to ${hook}`);

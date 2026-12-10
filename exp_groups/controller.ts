@@ -26,20 +26,23 @@ export class ControllerPlugin {
         const controller = context.controller;
         const databaseDirectory = controller.config.get("controller.database_directory");
 
-        const groups = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider(
-            path.join(databaseDirectory, "exp_groups", "groups.json"),
-            messages.GroupRecord.fromJSON.bind(messages.GroupRecord),
-        ));
+        const groups = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+            logger: context.logger,
+            filePath: path.join(databaseDirectory, "exp_groups", "groups.json"),
+            fromJson: messages.GroupRecord.fromJSON.bind(messages.GroupRecord),
+        }));
 
-        const roleMappings = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider(
-            path.join(databaseDirectory, "exp_groups", "role_mappings.json"),
-            messages.RoleMappingRecord.fromJSON.bind(messages.RoleMappingRecord),
-        ));
+        const roleMappings = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+            logger: context.logger,
+            filePath: path.join(databaseDirectory, "exp_groups", "role_mappings.json"),
+            fromJson: messages.RoleMappingRecord.fromJSON.bind(messages.RoleMappingRecord),
+        }));
 
-        const manualAssignments = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider(
-            path.join(databaseDirectory, "exp_groups", "assignments.json"),
-            messages.AssignmentRecord.fromJSON.bind(messages.AssignmentRecord),
-        ));
+        const manualAssignments = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+            logger: context.logger,
+            filePath: path.join(databaseDirectory, "exp_groups", "assignments.json"),
+            fromJson: messages.AssignmentRecord.fromJSON.bind(messages.AssignmentRecord),
+        }));
 
         const plugin = new ControllerPlugin(
             controller, context.logger, context.plugin.name, groups, roleMappings, manualAssignments,
