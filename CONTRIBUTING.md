@@ -10,7 +10,7 @@ For developers wanting to add features please follow these guidelines:
 - Changes should be made on your own fork and merged into `main` through a pull request.
 - Each pull request should be limited to one feature or a few bug fixes and link to the related issue page.
 - Fill in the Changelog section of the pull request template, or replace its code block with `None.` and a reason. A CI check validates it and the release notes are built from it.
-- Pull requests are automatically linted, then built and tested against the latest clusterio `master`.
+- Pull requests are automatically linted, then built and tested against the latest clusterio release.
 - Pull requests are manually reviewed to maintain code and language quality.
 - New features should have the branch names: `feature/feature-name`
 - Bug fixes should have the branch names: `fix/bug-name`
