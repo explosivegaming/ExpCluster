@@ -8,8 +8,8 @@ env:
   # The packages use workspace:^ and catalog: versions, so they only resolve
   # inside a clusterio checkout with this repository under external_plugins
   CLUSTERIO_REPOSITORY: clusterio/clusterio
-  # Commit of the latest clusterio release, v2.1.2
-  CLUSTERIO_REF: bbcb64d411c17b99c7c3bc0b65fe32f7719c4367
+  # Latest clusterio release
+  CLUSTERIO_REF: v2.1.2
   # Node version to use for the tests. This is used by the setup-node action
   NODE_VERSION: lts/*
 
