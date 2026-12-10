@@ -7,12 +7,6 @@ import { plugin as pluginDeclaration } from "../dist/node/index.js";
 // The plugin's config fields must be defined before a ControllerConfig can set them
 lib.addPluginConfigFields([pluginDeclaration]);
 
-// Silence the singleton logger to avoid polluting the test output
-lib.logger.silent = true;
-t.after(() => {
-	lib.logger.silent = false;
-});
-
 /** Build the plugin around a real controller, which is side effect free while not started. */
 async function startPlugin(t2, { config = {}, canRestart = false } = {}) {
 	const logs = [];
@@ -27,7 +21,7 @@ async function startPlugin(t2, { config = {}, canRestart = false } = {}) {
 		"controller.database_directory": t2.testdir(),
 		...config,
 	});
-	const controller = new Controller(logger, [], controllerConfig, canRestart);
+	const controller = new Controller(logger, logger, [], controllerConfig, canRestart);
 
 	// Record what would be sent to hosts and instances instead of sending it
 	const sent = [];
@@ -71,7 +65,7 @@ const startsSent = sent => sent.filter(({ message }) => message instanceof lib.I
 t.test("entrypoint", async t2 => {
 	const logger = { child: () => logger, info: () => {}, warn: () => {}, error: () => {}, verbose: () => {} };
 	const controllerConfig = new lib.ControllerConfig("controller", { "controller.database_directory": t2.testdir() });
-	const controller = new Controller(logger, [], controllerConfig);
+	const controller = new Controller(logger, logger, [], controllerConfig);
 	await entrypoint({ controller, logger, plugin: pluginDeclaration, metrics: undefined });
 	for (const hook of ["shutdown", "playerEvent", "instanceStatusChanged", "hostConnectionEvent"]) {
 		t2.ok([...controller.hooks[hook].attached].includes("exp_auto_restart"), `attached to ${hook}`);

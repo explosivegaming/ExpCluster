@@ -11,15 +11,17 @@ function migrateReports(rawJson: unknown[]) {
 export default async function (context: ControllerPluginContext) {
 	const { controller, logger, plugin } = context;
 	const databaseDirectory = controller.config.get("controller.database_directory");
-	const reports = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider(
-		path.join(databaseDirectory, "exp_reports", "reports.json"),
-		messages.ReportRecord.fromJSON.bind(messages.ReportRecord),
-		migrateReports,
-	));
-	const watchList = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider(
-		path.join(databaseDirectory, "exp_reports", "watch_list.json"),
-		messages.WatchListRecord.fromJSON.bind(messages.WatchListRecord),
-	));
+	const reports = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+		logger,
+		filePath: path.join(databaseDirectory, "exp_reports", "reports.json"),
+		fromJson: messages.ReportRecord.fromJSON.bind(messages.ReportRecord),
+		migrations: migrateReports,
+	}));
+	const watchList = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+		logger,
+		filePath: path.join(databaseDirectory, "exp_reports", "watch_list.json"),
+		fromJson: messages.WatchListRecord.fromJSON.bind(messages.WatchListRecord),
+	}));
 
 	/** Every report, or only those against one player. */
 	function listReports(playerName?: string) {
