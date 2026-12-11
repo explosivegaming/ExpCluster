@@ -165,8 +165,9 @@ end)
 --- @return table<uint, ExpScenario_DeconstructionLog.AmmoSlot>
 local function read_ammo_slots(player)
     local slots = {}
-    if not player.character then return slots end
-    local character_ammo = player.get_inventory(defines.inventory.character_ammo)
+    local character = player.character
+    if not character then return slots end
+    local character_ammo = character.get_inventory(defines.inventory.character_ammo)
     if not character_ammo then return slots end
     for index = 1, #character_ammo do
         local stack = character_ammo[index --[[@as uint]]]
