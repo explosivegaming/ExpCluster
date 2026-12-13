@@ -45,13 +45,6 @@ SelectArea:on_selection(function(event)
     local player = game.players[event.player_index]
     local surface = event.surface
 
-    --[[
-    if surface.planet and surface.planet ~= game.planets.nauvis then
-        player.print({ "exp-commands_waterfill.nauvis-only" }, Commands.print_settings.error)
-        return
-    end
-    ]]
-
     if area_size > 1000 then
         player.print({ "exp-commands_waterfill.area-too-large", 1000, area_size }, Commands.print_settings.error)
         return
@@ -65,7 +58,9 @@ SelectArea:on_selection(function(event)
     local failed_tiles = 0
     local tiles_to_make = {}
     local chests = surface.find_entities_filtered{ area = area, name = "steel-chest", force = player.force }
-    local tile_to_apply = (surface.planet and planet[surface.planet]) or "water-mud"
+    local tile_to_apply = surface.planet
+    and planet[surface.planet.name]
+    or "water-mud"
 
     if #chests > 0 then
         for _, chest in pairs(chests) do
