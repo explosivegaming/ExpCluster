@@ -91,7 +91,7 @@ function extractPullRequestChangelog(
 	if (blockStartFail) {
 		return [failure, , "Code block not found after header"];
 	}
-	parser.pos += 1
+	parser.pos += 1;
 	const blockStartPos = parser.pos;
 	const blockEndFail = skipToLine(parser, /```/);
 	if (blockEndFail) {
@@ -142,7 +142,7 @@ function parseChangelog(
 				.slice(2)
 				.trim()
 				.replace(new RegExp(`\\[#(\\d+)\\]\\(https://github.com/${repository}/(issues|pull)/\\d+\\)`, "g"), "#$1");
-			let hasRef = false
+			let hasRef = false;
 			for (const ref of entry.matchAll(/#(\d+)/g)) {
 				hasRef = true;
 				if (!issues || !pr) {
@@ -184,7 +184,7 @@ export function checkPullRequestBody(
 	const [
 		changelogFail,
 		changelogLines,
-		changelogFailReason
+		changelogFailReason,
 	] = extractPullRequestChangelog(createParser(body.split(/\r?\n/)));
 	if (changelogFail) {
 		return { changelog: Object.create(null), error: changelogFailReason, warnings: [] };
@@ -198,11 +198,11 @@ function changelogFromPullRequests(pullRequests: Issue[], issues: Issue[]) {
 	for (const pr of pullRequests) {
 		const { changelog, error, warnings } = checkPullRequestBody(pr.body, pr, issues);
 		if (error) {
-			console.error(`Failed to extract changelog in ${pr.html_url}: ${error}`)
+			console.error(`Failed to extract changelog in ${pr.html_url}: ${error}`);
 			continue;
 		}
 		for (const warning of warnings) {
-			console.warn(`Warning in changelog for ${pr.html_url}: ${warning}`)
+			console.warn(`Warning in changelog for ${pr.html_url}: ${warning}`);
 		}
 		for (const [section, items] of Object.entries(changelog)) {
 			mergedChangelog[section] = [...mergedChangelog[section] ?? [], ...items];
@@ -289,7 +289,7 @@ function printMarkdown(
 	}
 
 	console.log("### Contributors\n");
-	console.log(`Many thanks to the following for contributing to this release:`);
+	console.log("Many thanks to the following for contributing to this release:");
 	console.log(users.map(userText).join(", "));
 
 	const format = (value: number) => value.toLocaleString("en-US");
@@ -314,7 +314,7 @@ async function main() {
 	));
 
 	const changelog = changelogFromPullRequests(pullRequests, issues);
-	const users = [...new Map(pullRequests.map(issue => [issue.user.login, issue.user])).values()]
+	const users = [...new Map(pullRequests.map(issue => [issue.user.login, issue.user])).values()];
 	const statistics = await fetchStatistics(lastRelease, pullRequests);
 
 	console.log();
