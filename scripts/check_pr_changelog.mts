@@ -1,5 +1,6 @@
 // Checks the changelog section of a pull request body, read from the PR_BODY environment variable.
-import fs from "node:fs";
+import { log } from "node:console";
+import { appendFile } from "node:fs/promises";
 import { checkPullRequestBody, changelogSections } from "./pr_to_changelog.mts";
 
 const expectedFormat = [
@@ -28,26 +29,26 @@ function escapeAnnotation(text: string) {
 	return text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
 }
 
-function main() {
+async function main() {
 	const problems = findChangelogProblems(process.env.PR_BODY);
 	const summaryPath = process.env.GITHUB_STEP_SUMMARY;
 	if (!problems.length) {
-		console.log("Changelog section is valid.");
+		log("Changelog section is valid.");
 		if (summaryPath) {
-			fs.appendFileSync(summaryPath, "Changelog section is valid.\n");
+			await appendFile(summaryPath, "Changelog section is valid.\n");
 		}
 		return;
 	}
 
 	for (const problem of problems) {
-		console.log(`::error title=Invalid changelog::${escapeAnnotation(problem)}`);
+		log(`::error title=Invalid changelog::${escapeAnnotation(problem)}`);
 	}
 	const rules = `Valid sections are ${changelogSections.join(", ")}. ` +
 		"Each entry must reference an issue, or this pull request if there is no issue.";
-	console.log(`\n${rules}`);
-	console.log(`Expected format in the pull request description:\n\n${expectedFormat}`);
+	log(`\n${rules}`);
+	log(`Expected format in the pull request description:\n\n${expectedFormat}`);
 	if (summaryPath) {
-		fs.appendFileSync(summaryPath, [
+		await appendFile(summaryPath, [
 			"## Invalid changelog",
 			"",
 			"The changelog section of the pull request description has problems:",
@@ -67,5 +68,5 @@ function main() {
 }
 
 if (import.meta.main) {
-	main();
+	await main();
 }
