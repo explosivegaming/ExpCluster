@@ -1,3 +1,5 @@
+import { log } from "node:console";
+
 export async function githubFetch(
 	path: string,
 	query: Record<string, string>= {},
@@ -18,10 +20,10 @@ export async function githubFetch(
 	if (process.env.GH_TOKEN) {
 		init.headers!["Authorization"] = `Bearer ${process.env.GH_TOKEN}`;
 	}
-	console.log("Fetching", url.href);
+	log("Fetching", url.href);
 	const response = await fetch(url, init);
 	if (!response.ok) {
-		console.log(response.headers);
+		log(response.headers);
 		throw new Error(`GitHub replied with ${response.status} ${response.statusText}: ${await response.text()}`);
 	}
 	const accept = init.headers!["Accept"];
@@ -69,7 +71,7 @@ export async function githubFetchJsonPaginated<T>(
 		const responseItems = await response.json();
 		data.push(...responseItems);
 		const linkHeader = response.headers.get("Link");
-		pagesRemaining = linkHeader?.includes(`rel="next"`) ?? false;
+		pagesRemaining = linkHeader?.includes("rel=\"next\"") ?? false;
 		if (pagesRemaining) {
 			pagesRemaining = shouldContinue(responseItems);
 		}
