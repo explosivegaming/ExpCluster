@@ -5,20 +5,22 @@ Shows what the virtual layer holds and lets players build and remove its interfa
 local Gui = require("modules/exp_gui")
 local Roles = require("modules/exp_roles")
 local Colors = require("modules/exp_util/include/color")
-local Vlayer = require("modules/exp_scenario/control/vlayer")
-local config_items = require("modules/exp_scenario/config/vlayer_items")
+local AllowedItemTypes = require("modules/exp_scenario/config/vlayer_items")
 local Feature = require("modules/exp_scenario/features")
-local feature, config = Vlayer.feature, Vlayer.config
 local format_number = require("util").format_number
+
+local Vlayer = require("modules/exp_scenario/control/vlayer")
+local feature = Vlayer.feature
+local config = Vlayer.config
 
 local Selection = require("modules/exp_util/selection")
 local SelectArea = Selection.connect("ExpGui_Vlayer")
 
+local format_string = string.format
 local floor = math.floor
 local ceil = math.ceil
 local max = math.max
 local min = math.min
-local format_string = string.format
 
 local gui_width = {
     main = 500,
@@ -31,10 +33,12 @@ local gui_width = {
 local Elements = {}
 
 --- Interface types in the order the type dropdown lists them
-local interface_types = { "energy", "circuit", "storage_input", "storage_output" } --- @type ExpScenario_Vlayer.InterfaceType[]
+--- @type ExpScenario_Vlayer.InterfaceType[]
+local interface_types = { "energy", "circuit", "storage_input", "storage_output" }
 
 --- Locale key of each interface type
-local type_captions = {} --- @type table<ExpScenario_Vlayer.InterfaceType, LocalisedString>
+--- @type table<ExpScenario_Vlayer.InterfaceType, LocalisedString>
+local type_captions = {}
 for _, interface_type in ipairs(interface_types) do
     type_captions[interface_type] = { "exp-gui_vlayer.type-" .. interface_type:gsub("_", "-") }
 end
@@ -52,18 +56,12 @@ end
 
 --- Filters used for the different elem buttons
 local elem_filter = {}
-
-for _, c in pairs({"production", "storage"}) do
-    for _, n in pairs(config_items.allowed_categories[c]) do
-        table.insert(
-            elem_filter,
-            {
-                filter = "type",
-                type = n,
-                mode = "or",
-            }
-        )
-    end
+for _, type_name in pairs(AllowedItemTypes) do
+    table.insert(elem_filter, {
+        filter = "type",
+        type = type_name,
+        mode = "or",
+    })
 end
 
 local s_len = #stats
@@ -98,7 +96,7 @@ local function format_energy(amount, unit)
 end
 
 --- Expand an area to whole tiles
---- @param area BoundingBox
+--- @param area BoundingBox.struct
 --- @return BoundingBox
 local function expand_area(area)
     return {
@@ -127,6 +125,10 @@ Elements.stat_label = Gui.define("vlayer/stat_label")
         width = gui_width.left,
     } --[[@as any]]
 
+--- @class ExpGui_Vlayer.elements.stat_bar.display_data
+--- @field value number Fraction the bar is filled
+--- @field caption string
+
 --- Bar showing a statistic as a fraction with the values as its caption
 --- @class ExpGui_Vlayer.elements.stat_bar: ExpElement
 --- @overload fun(parent: LuaGuiElement): LuaGuiElement
@@ -142,14 +144,6 @@ Elements.stat_bar = Gui.define("vlayer/stat_bar")
         font = "heading-2",
     } --[[@as any]]
 
---- @class ExpGui_Vlayer.elements.stat_bar.display_data
---- @field value number Fraction the bar is filled
---- @field caption string
-
---- @class ExpGui_Vlayer.elements.stats_table.display_data
---- @field stat table<string, ExpGui_Vlayer.elements.stat_bar.display_data>
---- @field item table<string, ExpGui_Vlayer.elements.stat_bar.display_data>
-
 --- Refresh a bar
 --- @param stat_bar LuaGuiElement
 --- @param display_data ExpGui_Vlayer.elements.stat_bar.display_data
@@ -160,6 +154,7 @@ end
 
 --- Used to select the item to display
 --- @class ExpGui_Vlayer.elements.item_selector: ExpElement
+--- @field data table<LuaGuiElement, {stat_bar: LuaGuiElement}>
 --- @overload fun(parent: LuaGuiElement, filter: table): LuaGuiElement
 Elements.item_selector = Gui.define("vlayer/item_selector")
     :draw{
@@ -169,32 +164,40 @@ Elements.item_selector = Gui.define("vlayer/item_selector")
         style = "slot_button",
     } --[[@as any]]
 
+--- @class ExpGui_Vlayer.elements.stats_table.row_data
+--- @field item_selector LuaGuiElement
+--- @field stat_bar LuaGuiElement
+
+--- @class ExpGui_Vlayer.elements.stats_table.display_data
+--- @field stats table<string, ExpGui_Vlayer.elements.stat_bar.display_data>
+--- @field items table<string, ExpGui_Vlayer.elements.stat_bar.display_data>
+
 --- Table of a label and bar for each statistic
 --- @class ExpGui_Vlayer.elements.stats_table: ExpElement
---- @field data table<LuaGuiElement, table<number, LuaGuiElement>> Bars keyed by statistic name
+--- @field data table<LuaGuiElement, ExpGui_Vlayer.elements.stats_table.row_data[]>
 --- @overload fun(parent: LuaGuiElement): LuaGuiElement
 Elements.stats_table = Gui.define("vlayer/stats_table")
     :track_all_elements()
     :draw(function(def, parent)
         --- @cast def ExpGui_Vlayer.elements.stats_table
-        local stats_table = Gui.elements.scroll_table(parent, gui_width.main, 2, "stats")
-        local s = {}
+        local stats_table = Gui.elements.scroll_table(parent, gui_width.main, 2)
+        local stat_elements = {} --- @type ExpGui_Vlayer.elements.stats_table.row_data[]
 
         for i=1, config.gui_disp_amount do
-            s[i] = {
-                [1] = Elements.item_selector(stats_table, elem_filter),
-                [2] = Elements.stat_bar(stats_table)
+            stat_elements[i] = {
+                item_selector = Elements.item_selector(stats_table, elem_filter),
+                stat_bar = Elements.stat_bar(stats_table)
             }
         end
 
         for i, stat in ipairs(stats) do
-            s[i + config.gui_disp_amount] = {
-                [1] = Elements.stat_label(stats_table, stat.caption, stat.tooltip),
-                [2] = Elements.stat_bar(stats_table)
+            stat_elements[i + config.gui_disp_amount] = {
+                item_selector = Elements.stat_label(stats_table, stat.caption, stat.tooltip),
+                stat_bar = Elements.stat_bar(stats_table)
             }
         end
 
-        def.data[stats_table] = s
+        def.data[stats_table] = stat_elements
         return stats_table
     end) --[[@as any]]
 
@@ -235,7 +238,7 @@ function Elements.stats_table.calculate_display_data(surface_index)
     end
 
     return {
-        stat = {
+        stats = {
             production = {
                 value = production,
                 caption = format_string(
@@ -284,7 +287,7 @@ function Elements.stats_table.calculate_display_data(surface_index)
                 ),
             }
         },
-        item = result
+        items = result
     }
 end
 
@@ -293,73 +296,39 @@ end
 --- @param display_data ExpGui_Vlayer.elements.stats_table.display_data
 function Elements.stats_table.refresh(stats_table, display_data)
     local rows = Elements.stats_table.data[stats_table]
-    local disp_stat = display_data.stat
-    local disp_item = display_data.item
+    
+    local display_items = display_data.items
+    for i = 1, config.gui_disp_amount do
+        local row = assert(rows[i])
+        local elem_value = row.item_selector.elem_value
 
-    for i=1, config.gui_disp_amount do
-        local r = rows[i]
-        local v = r[1].elem_value
+        if elem_value then
+            local stat_bar_display
 
-        if v then
-            local disp
-
-            if v.name and v.quality then
-                ---@diagnostic disable-next-line: undefined-field
-                disp = disp_item[v.name .. quality_name_to_level[v.quality]]
+            if elem_value.name and elem_value.quality then
+                local key = elem_value.name .. quality_name_to_level[elem_value.quality]
+                stat_bar_display = display_items[key]
             else
-                ---@diagnostic disable-next-line: undefined-field
-                disp = disp_item[v .. 0]
+                local key = elem_value .. "0"
+                stat_bar_display = display_items[key]
             end
 
-            if disp then
-                Elements.stat_bar.refresh(
-                    r[2],
-                    disp
-                )
+            if stat_bar_display then
+                Elements.stat_bar.refresh(row.stat_bar, stat_bar_display)
             end
-
         else
-            Elements.stat_bar.refresh(
-                r[2],
-                {
-                    value = 0,
-                    caption = "0 / 0, 0.0%"
-                }
-            )
+            Elements.stat_bar.refresh(row.stat_bar, {
+                value = 0,
+                caption = "0 / 0, 0.0%"
+            })
         end
     end
 
-    for i=config.gui_disp_amount + 1, s_len + config.gui_disp_amount do
-        Elements.stat_bar.refresh(
-            rows[i][2],
-            ---@diagnostic disable-next-line: need-check-nil
-            disp_stat[stats[i - config.gui_disp_amount].name]
-        )
-    end
-end
-
---- @param controls LuaGuiElement
-local function surface_index_from_element(controls)
-    local elements = Elements.controls.data[controls]
-    local element = elements.surface_dropdown
-    local surface = 0
-    if element and game.surfaces[element.selected_index] then
-        surface = element.selected_index
-    end
-    return surface
-end
-
---- Refresh the tables of every online player
-function Elements.refresh_online()
-    for _, controls in Elements.controls:online_elements() do
-        local surface = surface_index_from_element(controls)
-        if surface == 0 then return end
-
-        local stats_data = Elements.stats_table.calculate_display_data(surface)
-
-        for _, stats_table in Elements.stats_table:online_elements() do
-            Elements.stats_table.refresh(stats_table, stats_data)
-        end
+    local display_stat = display_data.stats
+    for i = config.gui_disp_amount + 1, s_len + config.gui_disp_amount do
+        local row = assert(rows[i])
+        local stat = assert(stats[i - config.gui_disp_amount])
+        Elements.stat_bar.refresh(row.stat_bar, display_stat[stat.name])
     end
 end
 
@@ -383,10 +352,9 @@ Elements.surface_dropdown = Gui.define("vlayer/surface_dropdown")
 
 --- Refresh the listed interfaces
 --- @param surface_dropdown LuaGuiElement
---- @param surfaces LuaSurface[]
-function Elements.surface_dropdown.refresh(surface_dropdown, surfaces)
+function Elements.surface_dropdown.refresh(surface_dropdown)
     local items = {}
-    for _, surface in pairs(surfaces) do
+    for _, surface in pairs(game.surfaces) do
         items[surface.index] = {
             "?",
             surface.localised_name,
@@ -517,12 +485,11 @@ Elements.remove_button = Gui.define("vlayer/remove_button")
     :on_click(function(def, player, remove_button)
         --- @cast def ExpGui_Vlayer.elements.remove_button
         local controls = def.data[remove_button].controls
-        local _, interface = Elements.controls.get_selected_interface(controls)
+        local interface_type, interface = Elements.controls.get_selected_interface(controls)
         if not interface then return end
-        local gps_tag = interface.gps_tag
-        local interface_type = Vlayer.remove_interface(interface)
-        game.print{ "exp-gui_vlayer.message-removed", player.name, type_captions[interface_type], gps_tag }
+        Vlayer.remove_interface(interface)
         Elements.controls.refresh_interfaces_online()
+        game.print{ "exp-gui_vlayer.message-removed", player.name, type_captions[interface_type], interface.gps_tag }
     end) --[[@as any]]
 
 --- @class ExpGui_Vlayer.elements.controls.element_data
@@ -538,7 +505,7 @@ Elements.controls = Gui.define("vlayer/controls")
     :track_all_elements()
     :draw(function(def, parent)
         --- @cast def ExpGui_Vlayer.elements.controls
-        local controls = Gui.elements.scroll_table(parent, gui_width.main, 2, "controls")
+        local controls = Gui.elements.scroll_table(parent, gui_width.main, 2)
         local player = Gui.get_player(parent)
         local can_edit = Roles.player_has_permission(player, "exp_scenario.gui.vlayer_edit")
 
@@ -555,7 +522,7 @@ Elements.controls = Gui.define("vlayer/controls")
             interface_dropdown = interface_dropdown,
         }
 
-        Elements.surface_dropdown.refresh(surface_dropdown, game.surfaces)
+        Elements.surface_dropdown.refresh(surface_dropdown)
         Elements.controls.refresh_interfaces(controls)
         return controls
     end) --[[@as any]]
@@ -567,15 +534,27 @@ function Elements.controls.get_selected_type(controls)
     return Elements.type_dropdown.get_selected(Elements.controls.data[controls].type_dropdown)
 end
 
+--- Get the selected surface index
+--- @param controls LuaGuiElement
+--- @return number?
+function Elements.controls.get_selected_surface_index(controls)
+    local elements = Elements.controls.data[controls]
+    local element = elements.surface_dropdown
+    if element and game.get_surface(element.selected_index) then
+        return element.selected_index
+    end
+    return nil
+end
+
 --- Get the selected interface and its type
 --- @param controls LuaGuiElement
 --- @return ExpScenario_Vlayer.InterfaceType, LuaEntity?
 function Elements.controls.get_selected_interface(controls)
     local elements = Elements.controls.data[controls]
     local interface_type = Elements.type_dropdown.get_selected(elements.type_dropdown)
-    local surface = surface_index_from_element(controls)
-    if surface == 0 then return interface_type, nil end
-    local interfaces = Vlayer.get_interfaces(surface)[interface_type]
+    local surface_index = Elements.controls.get_selected_surface_index(controls)
+    if not surface_index then return interface_type, nil end
+    local interfaces = Vlayer.get_interfaces(surface_index)[interface_type]
     return interface_type, Elements.interface_dropdown.get_selected(elements.interface_dropdown, interfaces)
 end
 
@@ -585,9 +564,10 @@ function Elements.controls.refresh_interfaces(controls)
     local elements = Elements.controls.data[controls]
     local interface_type = Elements.type_dropdown.get_selected(elements.type_dropdown)
     local element = elements.surface_dropdown
-    local surface = surface_index_from_element(controls)
-    if surface == 0 then return end
-    Elements.interface_dropdown.refresh(elements.interface_dropdown, Vlayer.get_interfaces(surface)[interface_type])
+    local surface_index = Elements.controls.get_selected_surface_index(controls)
+    if not surface_index then return end
+    local interfaces = Vlayer.get_interfaces(surface_index)[interface_type]
+    Elements.interface_dropdown.refresh(elements.interface_dropdown, interfaces)
 end
 
 --- Refresh the listed interfaces of every online player, used when an interface is built or removed
@@ -620,6 +600,19 @@ Elements.container = Gui.define("vlayer/container")
         Elements.stats_table.refresh(stats_table, Elements.stats_table.calculate_display_data(1))
         return Gui.elements.container.get_root_element(container)
     end) --[[@as any]]
+
+--- Refresh the tables of every online player
+function Elements.container.refresh_online()
+    for _, controls in Elements.controls:online_elements() do
+        local surface_index = Elements.controls.get_selected_surface_index(controls)
+        if not surface_index then return end
+
+        local stats_data = Elements.stats_table.calculate_display_data(surface_index)
+        for _, stats_table in Elements.stats_table:online_elements() do
+            Elements.stats_table.refresh(stats_table, stats_data)
+        end
+    end
+end
 
 --- Add the element to the left flow with a toolbar button
 Gui.add_left_element(Elements.container, false)
@@ -702,7 +695,19 @@ local function surface_updated()
     if config.global_surface then return end
     for _, controls in Elements.controls:online_elements() do
         local elements = Elements.controls.data[controls]
-        Elements.surface_dropdown.refresh(elements.surface_dropdown, game.surfaces)
+        Elements.surface_dropdown.refresh(elements.surface_dropdown)
+    end
+end
+
+--- Refresh the dropdown list when surface is updated
+local function on_config_updated(event)
+    if event.feature_name ~= feature.name then return end
+
+    local path = event
+    if path == "global_surface" then
+        surface_updated()
+    elseif path == "gui_disp_amount" then
+        error("Changing gui_disp_amount is not supported yet, please reload the scenario to apply the change")
     end
 end
 
@@ -712,16 +717,12 @@ return feature:guard{
     elements = Elements,
     events = {
         [Roles.events.on_player_roles_changed] = refresh_player_permissions,
+        [Feature.events.on_config_updated] = on_config_updated,
         [e.on_surface_created] = surface_updated,
         [e.on_surface_renamed] = surface_updated,
         [e.on_surface_imported] = surface_updated,
-        [Feature.events.on_config_updated] = function(event)
-            if event.feature_name == feature.name and event.path == "global_surface" then
-                surface_updated()
-            end
-        end,
     },
     on_nth_tick = {
-        [60] = Elements.refresh_online,
+        [60] = Elements.container.refresh_online,
     }
 }

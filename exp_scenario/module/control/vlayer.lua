@@ -5,7 +5,7 @@ Stores solar panels, accumulators and landfill in a virtual layer which produces
 local ExpUtil = require("modules/exp_util")
 local Storage = require("modules/exp_util/storage")
 local Feature = require("modules/exp_scenario/features")
-local items = require("modules/exp_scenario/config/vlayer_items")
+local AllowedItemTypes = require("modules/exp_scenario/config/vlayer_items")
 
 local feature, config = Feature.register("vlayer", {
     unlimited_capacity = false, -- an unlimited energy capacity, accumulators are not required
@@ -24,6 +24,8 @@ local feature, config = Feature.register("vlayer", {
 local update_tick_storage = 60 -- How frequent the storage updates, in tick
 local update_tick_energy = 10 -- How frequent the energy updates, in tick
 
+local format = string.format
+local concat = table.concat
 local floor = math.floor
 local min = math.min
 local max = math.max
@@ -83,7 +85,6 @@ local mega = 1000000
 
 --- @class ExpScenario_Vlayer
 local Vlayer = {
-    --- The config of the feature, read only
     config = config,
     feature = feature,
     --- @package
@@ -100,57 +101,57 @@ for _, q in pairs(prototypes.quality) do
     quality_name_to_level[q.name] = q.level
 end
 
---- The properties of every allowed item
+--- The properties of every allowed item, values are per tick in MW or MJ
 local allowed_items = {} --- @type table<string, Vlayer.ItemProperties>
 
-for _, name in pairs(items.allowed_categories["production"]) do
-    local item_in_category = prototypes.get_entity_filtered{filters = {filter = "type", type = name}}
+for _, type_name in pairs(AllowedItemTypes) do
+    local items_in_category = prototypes.get_entity_filtered{
+        filters = { filter = "type", type = type_name },
+    }
 
-    for _, item in pairs(item_in_category) do
-        local item_name = item.name
+    for item_name, item in pairs(items_in_category) do
+        local source_prototype = item.electric_energy_source_prototype
 
-        allowed_items[item_name] = {
-            required_area = item.tile_width * item.tile_height,
-        }
-
-        -- Quality affected items
-        local production = {}
-
-        for l, n in pairs(quality_level_to_name) do
-            -- the number is per tick
-            production[l] = item.get_max_energy_production(n) * 60 / mega or 0 -- W -> MW
-        end
-
-        allowed_items[item_name]["production"] = production
-    end
-end
-
-for _, name in pairs(items.allowed_categories["storage"]) do
-    local item_in_category = prototypes.get_entity_filtered{filters = {filter = "type", type = name}}
-
-    for _, item in pairs(item_in_category) do
-        local item_name = item.name
-
-        allowed_items[item_name] = {
-            required_area = item.tile_width * item.tile_height,
-        }
-
-        -- Quality affected items
-        local input_limit = {}
         local output_limit = {}
+        local input_limit = {}
+        local production = {}
         local capacity = {}
-        local i_eesp = item.electric_energy_source_prototype
 
-        for l, n in pairs(quality_level_to_name) do
-            -- the number is per tick
-            input_limit[l] = i_eesp and i_eesp.get_input_flow_limit(n) * 60 / mega or 0 -- W -> MW
-            output_limit[l] = i_eesp and i_eesp.get_output_flow_limit(n) * 60 / mega or 0  -- W -> MW
-            capacity[l] = i_eesp and i_eesp.buffer_capacity * prototypes.quality[n].accumulator_capacity_multiplier / mega or 0  -- J -> MJ
+        for level, quality_name in pairs(quality_level_to_name) do
+            local quality = prototypes.quality[quality_name]
+
+            production[level] = (item.get_max_energy_production(quality_name) or 0) * 60 / mega
+
+            local output_flow_limit = source_prototype
+                and source_prototype.get_output_flow_limit(quality_name) * 60 / mega
+                or 0
+
+            if output_flow_limit ~= math.huge and output_flow_limit ~= -math.huge then
+                output_limit[level] = output_flow_limit
+            end
+
+            local input_flow_limit = source_prototype
+                and source_prototype.get_input_flow_limit(quality_name) * 60 / mega
+                or 0
+
+            if input_flow_limit ~= math.huge and input_flow_limit ~= -math.huge then
+                input_limit[level] = input_flow_limit
+            end
+
+            capacity[level] = source_prototype
+                and source_prototype.buffer_capacity * quality.accumulator_capacity_multiplier / mega
+                or 0
         end
 
-        allowed_items[item_name]["input_limit"] = input_limit
-        allowed_items[item_name]["output_limit"] = output_limit
-        allowed_items[item_name]["capacity"] = capacity
+        allowed_items[item_name] = {
+            required_area = item.tile_width * item.tile_height,
+            output_limit = output_limit,
+            input_limit = input_limit,
+            production = production,
+            capacity = capacity,
+        }
+
+        log(helpers.table_to_json(allowed_items[item_name]))
     end
 end
 
@@ -160,60 +161,65 @@ allowed_items["landfill"] = {
 }
 
 --- @type ExpScenario_Vlayer.Data
-local vlayer_data = {}
-
---- @param surface? LuaSurface
-local function surface_updated(surface)
-    local surface_index = surface and surface.index or 1
-    if vlayer_data[surface_index] then return end
-
-    -- global surface will have its data point to the main surface
-    if config.global_surface and vlayer_data[1] then return end
-
-    vlayer_data[surface_index] = {
-        interfaces = {
-            energy = {},
-            circuit = {},
-            storage_input = {},
-            storage_output = {},
-        },
-        properties = {
-            total_surface_area = 0,
-            used_surface_area = 0,
-            total_production = 0,
-            production = 0,
-            input_limit = 0,
-            output_limit = 0,
-            capacity = 0,
-        },
-        storage = {
-            items = {},
-            unallocated = {},
-            energy = 0,
-        }
-    }
-end
-
-surface_updated()
-
-Storage.register(vlayer_data, function(tbl)
-    vlayer_data = tbl
+local script_data = {}
+Storage.register(script_data, function(tbl)
+    script_data = tbl
 end)
 
+--- @param surface_index number
+--- @return ExpScenario_Vlayer.SurfaceData
+local function get_surface_data(surface_index)
+    if config.global_surface then
+        surface_index = 1
+    end
+
+    local surface_data = script_data[surface_index]
+    if not surface_data then
+        surface_data = {
+            interfaces = {
+                energy = {},
+                circuit = {},
+                storage_input = {},
+                storage_output = {},
+            },
+            properties = {
+                total_surface_area = 0,
+                used_surface_area = 0,
+                total_production = 0,
+                production = 0,
+                input_limit = 0,
+                output_limit = 0,
+                capacity = 0,
+            },
+            storage = {
+                items = {},
+                unallocated = {},
+                energy = 0,
+            }
+        }
+        script_data[surface_index] = surface_data
+    end
+    
+    return surface_data
+end
+
 --- Interface entities are neutral so players can not mine them, these are the prototypes used for each type
+--- @type table<ExpScenario_Vlayer.InterfaceType, string>
 local interface_names = {
     energy = "electric-energy-interface",
     circuit = "constant-combinator",
     storage_input = "storage-chest",
     storage_output = "requester-chest",
-} --- @type table<ExpScenario_Vlayer.InterfaceType, string>
+}
 
-local interface_types = {} --- @type table<string, ExpScenario_Vlayer.InterfaceType>
+--- @type table<string, ExpScenario_Vlayer.InterfaceType>
+local interface_types = {}
 for interface_type, name in pairs(interface_names) do
     interface_types[name] = interface_type
 end
 
 --- Statistics exposed on circuit interfaces and the signal each is sent as
+--- @type table<string, string>
 local circuit_signals = {
     total_surface_area = "signal-A",
     used_surface_area = "signal-U",
@@ -225,19 +231,22 @@ local circuit_signals = {
     energy_output_limit = "signal-O",
     energy_capacity = "signal-C",
     energy_storage = "signal-E",
-} --- @type table<string, string>
+}
 
-local circuit_description = {}
-for stat_name, signal_name in pairs(circuit_signals) do
-    circuit_description[#circuit_description + 1] = string.format("[virtual-signal=%s] = %s", signal_name, stat_name:gsub("_", " "))
+local circuit_description = ""
+do
+    local parts = {}
+    for stat_name, signal_name in pairs(circuit_signals) do
+        parts[#parts + 1] = format("[virtual-signal=%s] = %s", signal_name, stat_name:gsub("_", " "))
+    end
+    circuit_description = concat(parts, "\n")
 end
-circuit_description = table.concat(circuit_description, "\n")
 
 --- Get every stored item keyed by name, allocated or not
 --- @param surface_index number Surface index
 --- @return table<string, table<number, number>>
 function Vlayer.get_items(surface_index)
-    local surface_data = assert(config.global_surface and vlayer_data[1] or vlayer_data[surface_index])
+    local surface_data = get_surface_data(surface_index)
     return surface_data.storage.items
 end
 
@@ -245,7 +254,7 @@ end
 --- @param surface_index number Surface index
 --- @return table<string, table<number, number>>
 function Vlayer.get_unallocated_items(surface_index)
-    local surface_data = assert(config.global_surface and vlayer_data[1] or vlayer_data[surface_index])
+    local surface_data = get_surface_data(surface_index)
     return surface_data.storage.unallocated
 end
 
@@ -254,16 +263,16 @@ end
 --- @return table<string, table<number, number>>
 function Vlayer.get_allocated_items(surface_index)
     local allocated = {}
-    local surface_data = assert(config.global_surface and vlayer_data[1] or vlayer_data[surface_index])
+    local surface_data = get_surface_data(surface_index)
     local storage = surface_data.storage
     local unallocated = storage.unallocated
-    for name, qnc in pairs(storage.items) do
-        local n = {}
-        local un = unallocated[name]
-        for quality, count in pairs(qnc) do
-            n[quality] = count - (un and un[quality] or 0)
+    for name, items in pairs(storage.items) do
+        local allocated_count = {}
+        local unallocated_count = unallocated[name]
+        for quality, count in pairs(items) do
+            allocated_count[quality] = count - (unallocated_count and unallocated_count[quality] or 0)
         end
-        allocated[name] = n
+        allocated[name] = allocated_count
     end
     return allocated
 end
@@ -272,7 +281,7 @@ end
 --- @param surface_index number Surface index
 --- @return ExpScenario_Vlayer.Interfaces
 function Vlayer.get_interfaces(surface_index)
-    local surface_data = assert(config.global_surface and vlayer_data[1] or vlayer_data[surface_index])
+    local surface_data = get_surface_data(surface_index)
     return surface_data.interfaces
 end
 
@@ -286,7 +295,7 @@ end
 --- @param surface_index number Surface index
 --- @return number
 local function get_remaining_surface_area(surface_index)
-    local surface_data = assert(config.global_surface and vlayer_data[1] or vlayer_data[surface_index])
+    local surface_data = get_surface_data(surface_index)
     local properties = surface_data.properties
     local unallocated = surface_data.storage.unallocated
     local remaining = properties.total_surface_area - properties.used_surface_area
@@ -302,8 +311,7 @@ end
 --- @param surface_index number Surface index
 --- @return number
 local function get_production_multiplier(surface_index)
-    ---@diagnostic disable-next-line: undefined-field
-    local surface = assert(config.global_surface and game.surface[1] or game.surfaces[surface_index]) --[[@as LuaSurface]]
+    local surface = assert(game.get_surface(config.global_surface and 1 or surface_index))
     local multiplier = surface.solar_power_multiplier
     if surface.always_day then
         return multiplier
@@ -335,8 +343,7 @@ end
 --- @param surface_index number Surface index
 --- @return number
 local function get_sustained_multiplier(surface_index)
-    ---@diagnostic disable-next-line: undefined-field
-    local surface = assert(config.global_surface and game.surface[1] or game.surfaces[surface_index]) --[[@as LuaSurface]]
+    local surface = assert(game.get_surface(config.global_surface and 1 or surface_index))
     local multiplier = surface.solar_power_multiplier
     if surface.always_day then
         return multiplier
@@ -355,16 +362,17 @@ end
 --- @param quality_level number
 local function allocate_item(surface_index, name, count, quality_level)
     local item = allowed_items[name]
-    local surface_data = assert(config.global_surface and vlayer_data[1] or vlayer_data[surface_index])
+    local surface_data = get_surface_data(surface_index)
     local properties = surface_data.properties
     if item.production then
         local prod = item.production[quality_level] * count
         properties.production = properties.production + prod
         properties.total_production = properties.total_production + prod
     end
-    for _, v in pairs({'input_limit', 'output_limit', 'capacity'}) do
-        if item[v] then
-            properties[v] = properties[v] + item[v][quality_level] * count
+    for _, prop in pairs{"input_limit", "output_limit", "capacity"} do
+        local value = item[prop] and item[prop][quality_level]
+        if value and value > 0 then
+            properties[prop] = properties[prop] + value * count
         end
     end
     if item.surface_area and item.surface_area > 0 then
@@ -382,7 +390,7 @@ end
 --- @param quality_level number
 local function count_unallocated_production(surface_index, name, count, quality_level)
     local item = allowed_items[name]
-    local surface_data = assert(config.global_surface and vlayer_data[1] or vlayer_data[surface_index])
+    local surface_data = get_surface_data(surface_index)
     local properties = surface_data.properties
     if item.production then
         properties.total_production = properties.total_production + item.production[quality_level] * count
@@ -396,7 +404,7 @@ end
 --- @param quality_level number
 function Vlayer.insert_item(surface_index, name, count, quality_level)
     local item = assert(allowed_items[name], "Item not allowed in the vlayer: " .. name)
-    local surface_data = assert(config.global_surface and vlayer_data[1] or vlayer_data[surface_index])
+    local surface_data = get_surface_data(surface_index)
     local storage = surface_data.storage
     if not storage.items[name] then storage.items[name] = {} end
     if not storage.unallocated[name] then storage.unallocated[name] = {} end
@@ -429,7 +437,7 @@ end
 --- @return number # The count actually removed
 function Vlayer.remove_item(surface_index, name, count, quality_level)
     local item = assert(allowed_items[name], "Item not allowed in the vlayer: " .. name)
-    local surface_data = assert(config.global_surface and vlayer_data[1] or vlayer_data[surface_index])
+    local surface_data = get_surface_data(surface_index)
     local storage = surface_data.storage
     local removed = 0
 
@@ -464,7 +472,7 @@ end
 --- @param energy number J, negative to take
 --- @return number # J stored afterwards
 function Vlayer.energy_changed(surface_index, energy)
-    local surface_data = assert(config.global_surface and vlayer_data[1] or vlayer_data[surface_index])
+    local surface_data = get_surface_data(surface_index)
     local storage = surface_data.storage
     storage.energy = storage.energy + energy
     return storage.energy
@@ -474,7 +482,7 @@ end
 --- @param surface_index number Surface index
 --- @return ExpScenario_Vlayer.Statistics
 function Vlayer.get_statistics(surface_index)
-    local surface_data = assert(config.global_surface and vlayer_data[1] or vlayer_data[surface_index])
+    local surface_data = get_surface_data(surface_index)
     local properties = surface_data.properties
     local production = properties.production * mega
     local production_multiplier = get_production_multiplier(surface_index)
@@ -504,7 +512,7 @@ end
 --- @param interface_type ExpScenario_Vlayer.InterfaceType
 --- @param player LuaPlayer?
 local function register_interface(surface_index, interface, interface_type, player)
-    local surface_data = assert(config.global_surface and vlayer_data[1] or vlayer_data[surface_index])
+    local surface_data = get_surface_data(surface_index)
     local interfaces = surface_data.interfaces[interface_type]
     interfaces[#interfaces + 1] = interface
     interface.last_user = player
@@ -573,8 +581,7 @@ end
 --- @param interface LuaEntity
 --- @return ExpScenario_Vlayer.InterfaceType
 function Vlayer.remove_interface(interface)
-    local surface_index = interface.surface.index
-    local surface_data = assert(config.global_surface and vlayer_data[1] or vlayer_data[surface_index])
+    local surface_data = get_surface_data(interface.surface.index)
     local storage = surface_data.storage
     local interfaces = surface_data.interfaces
     local interface_type = assert(interface_types[interface.name], "Entity is not a vlayer interface: " .. interface.name)
@@ -596,19 +603,20 @@ end
 
 --- Forget interfaces which no longer exist
 --- @param interfaces LuaEntity[]
+--- @return LuaEntity[]
 local function prune_interfaces(interfaces)
     for index = #interfaces, 1, -1 do
         if not interfaces[index].valid then
             table.remove(interfaces, index)
         end
     end
+    return interfaces
 end
 
 --- Store the contents of the input interfaces
 local function handle_input_interfaces()
-    for surface_index, prop in pairs(vlayer_data) do
-        local interfaces = prop.interfaces.storage_input
-        prune_interfaces(interfaces)
+    for surface_index, surface_data in pairs(script_data) do
+        local interfaces = prune_interfaces(surface_data.interfaces.storage_input)
         for _, interface in ipairs(interfaces) do
             local inventory = assert(interface.get_inventory(defines.inventory.chest))
             for _, item in pairs(inventory.get_contents()) do
@@ -626,19 +634,20 @@ end
 
 --- Fill the requests of the output interfaces from storage
 local function handle_output_interfaces()
-    for surface_index, prop in pairs(vlayer_data) do
-        local interfaces = prop.interfaces.storage_output
-        prune_interfaces(interfaces)
+    for surface_index, surface_data in pairs(script_data) do
+        local interfaces = prune_interfaces(surface_data.interfaces.storage_output)
         for _, interface in ipairs(interfaces) do
             local inventory = assert(interface.get_inventory(defines.inventory.chest))
-            for _, section in ipairs(assert(interface.get_logistic_sections()).sections) do
+            local logistic_sections = assert(interface.get_logistic_sections())
+            for _, section in ipairs(logistic_sections.sections) do
                 for _, filter in pairs(section.filters) do
-                    local name = filter.value and filter.value.name
-                    local quality = filter.value and filter.value.quality
-                    if name and allowed_items[name] then
+                    local filter_value = filter.value
+                    if filter_value and filter_value.type == "item" then
+                        local name = filter_value.name
+                        local quality = filter_value.quality
                         local quality_level = quality_name_to_level[quality]
-                        ---@diagnostic disable-next-line: undefined-field
-                        local wanted = min(assert(filter.min) - inventory.get_item_count(name), prop.storage.items[name][quality_level])
+                        local count = surface_data.storage.items[name] and surface_data.storage.items[name][quality_level] or 0
+                        local wanted = min(assert(filter.min) - inventory.get_item_count(name), count)
                         if wanted > 0 and inventory.can_insert{ name = name, count = wanted, quality = quality } then
                             local removed = Vlayer.remove_item(surface_index, name, wanted, quality_level)
                             if removed > 0 then
@@ -655,21 +664,22 @@ end
 --- Allocate waiting items in proportion to the surface area that has become available
 local function handle_unallocated()
     if config.unlimited_surface_area then return end
-    for surface_index, prop in pairs(vlayer_data) do
+    for surface_index, surface_data in pairs(script_data) do
+        local unallocated = surface_data.storage.unallocated
         local unallocated_area = 0
-        for name, qnc in pairs(prop.storage.unallocated) do
-            for _, count in pairs(qnc) do
+        for name, items in pairs(unallocated) do
+            for _, count in pairs(items) do
                 unallocated_area = unallocated_area + allowed_items[name].required_area * count
             end
         end
         if unallocated_area > 0 then
-            local properties = prop.properties
+            local properties = surface_data.properties
             local surplus_area = properties.total_surface_area - properties.used_surface_area
-            for name, qnc in pairs(prop.storage.unallocated) do
-                for quality, count in pairs(qnc) do
+            for name, items in pairs(unallocated) do
+                for quality, count in pairs(items) do
                     local allocated = min(count, floor(count * surplus_area / unallocated_area))
                     if allocated > 0 then
-                        prop.storage.unallocated[name][quality] = count - allocated
+                        unallocated[name][quality] = count - allocated
                         allocate_item(surface_index, name, allocated, quality)
                         count_unallocated_production(surface_index, name, -allocated, quality)
                     end
@@ -681,9 +691,8 @@ end
 
 --- Set the signals of the circuit interfaces to the statistics and stored items
 local function handle_circuit_interfaces()
-    for surface_index, prop in pairs(vlayer_data) do
-        local interfaces = prop.interfaces.circuit
-        prune_interfaces(interfaces)
+    for surface_index, surface_data in pairs(script_data) do
+        local interfaces = prune_interfaces(surface_data.interfaces.circuit)
         if #interfaces > 0 then
             local stats = Vlayer.get_statistics(surface_index)
             for _, interface in ipairs(interfaces) do
@@ -691,9 +700,9 @@ local function handle_circuit_interfaces()
                 if control.sections_count == 0 then
                     control.add_section()
                 end
-                local section = assert(control.sections[1])
-
+                
                 -- Slots are cleared first because an item can not be set in two slots at once
+                local section = assert(control.sections[1])
                 for index = section.filters_count, 1, -1 do
                     section.clear_slot(index)
                 end
@@ -710,8 +719,8 @@ local function handle_circuit_interfaces()
                     index = index + 1
                 end
 
-                for name, qnc in pairs(prop.storage.items) do
-                    for quality, count in pairs(qnc) do
+                for name, items in pairs(surface_data.storage.items) do
+                    for quality, count in pairs(items) do
                         if count > 0 then
                             section.set_slot(index, { value = { type = "item", name = name, quality = quality_level_to_name[quality] }, min = count })
                             index = index + 1
@@ -726,22 +735,26 @@ end
 --- Produce energy, share it between the energy interfaces, and burn fuel when storage runs low
 local function handle_energy_interfaces()
     local update_mega = mega * update_tick_energy / 60
-    for surface_index, prop in pairs(vlayer_data) do
-        local storage = prop.storage
-        local properties = prop.properties
-        local production = properties.production * update_mega
-        storage.energy = storage.energy + floor(min(properties.input_limit * update_mega, production * get_production_multiplier(surface_index))) 
+    for surface_index, surface_data in pairs(script_data) do
+        local storage = surface_data.storage
+        local properties = surface_data.properties
 
-        local interfaces = prop.interfaces.energy
-        prune_interfaces(interfaces)
-        if #interfaces > 0 then
+        local production = properties.production * update_mega
+        storage.energy = storage.energy + floor(min(
+            properties.input_limit * update_mega,
+            production * get_production_multiplier(surface_index)
+        )) 
+
+        local interfaces = prune_interfaces(surface_data.interfaces.energy)
+        local interfaces_count = #interfaces
+        if interfaces_count > 0 then
             local available_energy = storage.energy
             for _, interface in ipairs(interfaces) do
                 available_energy = available_energy + interface.energy
             end
 
-            local discharge_rate = 2 * (production + properties.output_limit * mega) / #interfaces
-            local fill_to = min(discharge_rate, floor(available_energy / #interfaces))
+            local discharge_rate = 2 * (production + properties.output_limit * mega) / interfaces_count
+            local fill_to = min(discharge_rate, floor(available_energy / interfaces_count))
             for _, interface in ipairs(interfaces) do
                 interface.electric_buffer_size = max(discharge_rate, interface.energy) -- A smaller buffer would lose energy
                 local delta = fill_to - interface.energy
@@ -758,25 +771,34 @@ local function handle_energy_interfaces()
 end
 
 --- Since landfill value is changed, the vlayer needs to be recalculated, done by reapplying the placement
-function Vlayer.recalc_space()
-    for surface_index, prop in pairs(vlayer_data) do
-        -- Unalloc
+function Vlayer.recalculate_space()
+    for surface_index, surface_data in pairs(script_data) do
+        -- Unallocate
         local allocated_items = Vlayer.get_allocated_items(surface_index)
         local unallocated_items = Vlayer.get_unallocated_items(surface_index)
-        for name, qnc in pairs(allocated_items) do
-            for quality, count in pairs(qnc) do
-                unallocated_items[name][quality] = unallocated_items[name][quality] + count
+        for name, items in pairs(allocated_items) do
+            for quality, count in pairs(items) do
+                items[quality] = items[quality] + count
             end
         end
-        -- Alloc
-        prop.storage.items = {}
-        prop.storage.unallocated = {}
-        prop.storage.energy = 0
-        for name, qnc in pairs(unallocated_items) do
-            for quality, count in pairs(qnc) do
+        -- Allocate
+        local storage = surface_data.storage
+        storage.items = {}
+        storage.unallocated = {}
+        storage.energy = 0
+        for name, items in pairs(unallocated_items) do
+            for quality, count in pairs(items) do
                 Vlayer.insert_item(surface_index, name, count, quality)
             end
         end
+    end
+end
+
+--- Recalculate the properties of the layer after a config change
+local function on_config_updated(event)
+    if event.feature_name == feature.name and event.path == "landfill_area" then
+        allowed_items["landfill"].surface_area = event.new_value
+        Vlayer.recalculate_space()
     end
 end
 
@@ -793,18 +815,7 @@ local function update_energy()
     handle_energy_interfaces()
 end
 
-local e = defines.events
-
-Vlayer.on_init = surface_updated -- The default surface exists before on_surface_created can fire
-Vlayer.events[e.on_surface_created] = function(event) surface_updated(game.surfaces[event.surface_index]) end
-Vlayer.events[e.on_surface_renamed] = function(event) surface_updated(game.surfaces[event.surface_index]) end
-Vlayer.events[e.on_surface_imported] = function(event) surface_updated(game.surfaces[event.surface_index]) end
-Vlayer.events[Feature.events.on_config_updated] = function(event)
-    if event.feature_name == feature.name and event.path == "landfill_area" then
-        allowed_items["landfill"]["surface_area"] = event.new_value
-        Vlayer.recalc_space()
-    end
-end
+Vlayer.events[Feature.events.on_config_updated] = on_config_updated
 Vlayer.on_nth_tick[update_tick_storage] = update_storage
 Vlayer.on_nth_tick[update_tick_energy] = update_energy
 
