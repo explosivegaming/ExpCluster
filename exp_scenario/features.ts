@@ -166,15 +166,6 @@ export const features: Feature[] = [
 		],
 	},
 	{
-		name: "extra_logging",
-		title: "Extra Logging",
-		description: "Write rockets, deaths, research, joins, and leaves to a log file",
-		fields: [
-			str("file_name", "File name", "Path of the log file within script-output", "log/logging.log"),
-			num("rocket_launch_display_rate", "Rocket log interval", "After the first few launches, log every this many rockets", 500, 1, "rockets"),
-		],
-	},
-	{
 		name: "greetings",
 		title: "Greetings",
 		description: "Greet players when they join and show the join message they set, the messages are edited on the user page",
