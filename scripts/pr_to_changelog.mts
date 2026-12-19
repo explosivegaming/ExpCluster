@@ -201,11 +201,11 @@ function changelogFromPullRequests(pullRequests: Issue[], issues: Issue[]) {
 	for (const pr of pullRequests) {
 		const { changelog, error, warnings } = checkPullRequestBody(pr.body, pr, issues);
 		if (error) {
-			reportError(`Failed to extract changelog in ${pr.html_url}: ${error}`);
+			console.error(`Failed to extract changelog in ${pr.html_url}: ${error}`);
 			continue;
 		}
 		for (const warning of warnings) {
-			warn(`Warning in changelog for ${pr.html_url}: ${warning}`);
+			console.warn(`Warning in changelog for ${pr.html_url}: ${warning}`);
 		}
 		for (const [section, items] of Object.entries(changelog)) {
 			mergedChangelog[section] = [...mergedChangelog[section] ?? [], ...items];
@@ -272,9 +272,9 @@ function printMarkdown(
 	const sections = new Set([...changelogSections, ...Object.keys(changelog)]);
 	for (const section of sections) {
 		if (section in changelog) {
-			log(`### ${section}\n`);
+			console.log(`### ${section}\n`);
 			const entries = changelog[section];
-			log(entries.map(text => (
+			console.log(entries.map(text => (
 				`- ${text.replaceAll(/#(\d+)/g, (ref, idAsText) => {
 					const id = Number.parseInt(idAsText, 10);
 					if (!Number.isFinite(id)) {
@@ -287,17 +287,17 @@ function printMarkdown(
 					return refText(issue);
 				})}`
 			)).join("\n"));
-			log();
+			console.log();
 		}
 	}
 
-	log("### Contributors\n");
-	log("Many thanks to the following for contributing to this release:");
-	log(users.map(userText).join(", "));
+	console.log("### Contributors\n");
+	console.log("Many thanks to the following for contributing to this release:");
+	console.log(users.map(userText).join(", "));
 
 	const format = (value: number) => value.toLocaleString("en-US");
-	log("\n### Statistics\n");
-	log([
+	console.log("\n### Statistics\n");
+	console.log([
 		`Commits: ${format(statistics.commits)}`,
 		`Pull Requests: ${format(statistics.pullRequests)}`,
 		`Files Changed: ${format(statistics.filesChanged)}`,
@@ -320,15 +320,15 @@ async function main() {
 	const users = [...new Map(pullRequests.map(issue => [issue.user.login, issue.user])).values()];
 	const statistics = await fetchStatistics(lastRelease, pullRequests);
 
-	log();
-	log("=== Github Release Markdown ===");
+	console.log();
+	console.log("=== Github Release Markdown ===");
 	printMarkdown(changelog, issues, users, statistics,
 		issue => `${repository}#${issue.number}`,
 		user => `@${user.login}`,
 	);
 
-	log();
-	log("=== Discord / Changelog Markdown ===");
+	console.log();
+	console.log("=== Discord / Changelog Markdown ===");
 	printMarkdown(changelog, issues, users, statistics,
 		issue => `[#${issue.number}](<${issue.html_url}>)`,
 		user => `[@${user.login}](<${user.html_url}>)`
@@ -336,5 +336,5 @@ async function main() {
 }
 
 if (import.meta.main) {
-	main().catch(reportError);
+	main().catch(console.error);
 }
