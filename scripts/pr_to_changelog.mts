@@ -1,4 +1,3 @@
-import { error as reportError, log, warn } from "node:console";
 import {
 	type Comparison,
 	type Release,
