@@ -1,5 +1,3 @@
-import { log } from "node:console";
-
 export async function githubFetch(
 	path: string,
 	query: Record<string, string>= {},
@@ -20,10 +18,10 @@ export async function githubFetch(
 	if (process.env.GH_TOKEN) {
 		init.headers!["Authorization"] = `Bearer ${process.env.GH_TOKEN}`;
 	}
-	log("Fetching", url.href);
+	console.log("Fetching", url.href);
 	const response = await fetch(url, init);
 	if (!response.ok) {
-		log(response.headers);
+		console.log(response.headers);
 		throw new Error(`GitHub replied with ${response.status} ${response.statusText}: ${await response.text()}`);
 	}
 	const accept = init.headers!["Accept"];
