@@ -13,7 +13,7 @@ export async function githubFetch(
 		headers: {
 			"Accept": "application/vnd.github+json",
 			...init.headers as Record<string, string> ?? {},
-		}
+		},
 	};
 	if (process.env.GH_TOKEN) {
 		init.headers!["Authorization"] = `Bearer ${process.env.GH_TOKEN}`;
@@ -69,7 +69,7 @@ export async function githubFetchJsonPaginated<T>(
 		const responseItems = await response.json();
 		data.push(...responseItems);
 		const linkHeader = response.headers.get("Link");
-		pagesRemaining = linkHeader?.includes(`rel="next"`) ?? false;
+		pagesRemaining = linkHeader?.includes("rel=\"next\"") ?? false;
 		if (pagesRemaining) {
 			pagesRemaining = shouldContinue(responseItems);
 		}
@@ -77,7 +77,7 @@ export async function githubFetchJsonPaginated<T>(
 			query = {
 				...query,
 				page: String((query.page ? (Number(query.page)) : 1) + 1),
-			}
+			};
 		}
 	}
 	return data;
