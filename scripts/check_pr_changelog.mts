@@ -1,6 +1,5 @@
 // Checks the changelog section of a pull request body, read from the PR_BODY environment variable.
-import { log } from "node:console";
-import { appendFile } from "node:fs/promises";
+import fs from "node:fs";
 import { checkPullRequestBody, changelogSections } from "./pr_to_changelog.mts";
 
 const expectedFormat = [
@@ -35,7 +34,7 @@ async function main() {
 	if (!problems.length) {
 		log("Changelog section is valid.");
 		if (summaryPath) {
-			await appendFile(summaryPath, "Changelog section is valid.\n");
+			fs.appendFileSync(summaryPath, "Changelog section is valid.\n");
 		}
 		return;
 	}
@@ -48,7 +47,7 @@ async function main() {
 	log(`\n${rules}`);
 	log(`Expected format in the pull request description:\n\n${expectedFormat}`);
 	if (summaryPath) {
-		await appendFile(summaryPath, [
+		fs.appendFileSync(summaryPath, [
 			"## Invalid changelog",
 			"",
 			"The changelog section of the pull request description has problems:",
@@ -68,5 +67,5 @@ async function main() {
 }
 
 if (import.meta.main) {
-	await main();
+	main();
 }
