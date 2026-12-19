@@ -28,7 +28,7 @@ function escapeAnnotation(text: string) {
 	return text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
 }
 
-async function main() {
+function main() {
 	const problems = findChangelogProblems(process.env.PR_BODY);
 	const summaryPath = process.env.GITHUB_STEP_SUMMARY;
 	if (!problems.length) {
