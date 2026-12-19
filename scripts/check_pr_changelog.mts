@@ -32,7 +32,7 @@ async function main() {
 	const problems = findChangelogProblems(process.env.PR_BODY);
 	const summaryPath = process.env.GITHUB_STEP_SUMMARY;
 	if (!problems.length) {
-		log("Changelog section is valid.");
+		console.log("Changelog section is valid.");
 		if (summaryPath) {
 			fs.appendFileSync(summaryPath, "Changelog section is valid.\n");
 		}
@@ -40,12 +40,12 @@ async function main() {
 	}
 
 	for (const problem of problems) {
-		log(`::error title=Invalid changelog::${escapeAnnotation(problem)}`);
+		console.log(`::error title=Invalid changelog::${escapeAnnotation(problem)}`);
 	}
 	const rules = `Valid sections are ${changelogSections.join(", ")}. ` +
 		"Each entry must reference an issue, or this pull request if there is no issue.";
-	log(`\n${rules}`);
-	log(`Expected format in the pull request description:\n\n${expectedFormat}`);
+	console.log(`\n${rules}`);
+	console.log(`Expected format in the pull request description:\n\n${expectedFormat}`);
 	if (summaryPath) {
 		fs.appendFileSync(summaryPath, [
 			"## Invalid changelog",
