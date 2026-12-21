@@ -1,6 +1,6 @@
 {
 	"name": "@expcluster/discord-sync",
-	"version": "7.0.5",
+	"version": "7.0.6",
 	"description": "Clusterio plugin giving players linked with exp_discord_auth the Discord roles mapped to their clusterio roles",
 	"author": "Cooldude2606 <https://github.com/Cooldude2606>",
 	"license": "MIT",

@@ -1,6 +1,6 @@
 {
 	"name": "@expcluster/lib_gui",
-	"version": "7.0.5",
+	"version": "7.0.6",
 	"description": "Clusterio plugin providing a Lua GUI definition library.",
 	"author": "Cooldude2606 <https://github.com/Cooldude2606>",
 	"license": "MIT",
