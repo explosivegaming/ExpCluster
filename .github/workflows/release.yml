@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, e.g. 7.1.0
+        required: true
+        type: string
+      name:
+        description: Release name, added after the version in the GitHub release title
+        type: string
+      force:
+        description: Continue when merged pull requests have changelog problems
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-tags: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+      - name: Commit the release to release/${{ inputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$VERSION is not a version like 7.1.0"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "release/$VERSION"
+          node scripts/prepare_release.mts $FORCE "$VERSION" "$RUNNER_TEMP/notes.md" 2> >(tee "$RUNNER_TEMP/problems.txt" >&2)
+          git push origin "release/$VERSION"
+      - name: Open the release pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          NAME: ${{ inputs.name }}
+        run: |
+          {
+            echo "Merging this publishes the npm packages, tags $VERSION and creates the GitHub release."
+            echo "Edit the title or the release notes below to change them on the release. Merge it before anything else, pull requests merged in the meantime are left out of the notes."
+            if [ -s "$RUNNER_TEMP/problems.txt" ]; then
+              echo
+              echo "Changelog problems in merged pull requests:"
+              echo '```'
+              cat "$RUNNER_TEMP/problems.txt"
+              echo '```'
+            fi
+            echo
+            echo "### Changelog"
+            echo "None. Release pull request."
+            echo
+            # The Publish workflow uses everything below this heading
+            echo "## Release notes"
+            echo
+            cat "$RUNNER_TEMP/notes.md"
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base main --head "release/$VERSION" --title "Release $VERSION${NAME:+ - $NAME}" --body-file "$RUNNER_TEMP/body.md"

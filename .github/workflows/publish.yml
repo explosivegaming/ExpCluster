@@ -1,0 +1,110 @@
+name: Publish
+
+on:
+  pull_request:
+    types:
+      - closed
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    if: >-
+      github.event.pull_request.merged
+      && startsWith(github.event.pull_request.head.ref, 'release/')
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      title: ${{ steps.release.outputs.title }}
+      notes: ${{ steps.release.outputs.notes }}
+    steps:
+      # The packages use workspace:^ and catalog: versions, so they are published
+      # from a clusterio checkout. The checked out version becomes the minimum
+      # clusterio version of the packages, so it has to be a released one.
+      - name: Find the latest clusterio release
+        id: clusterio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh release view --repo clusterio/clusterio --json tagName --jq .tagName)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Checkout Clusterio
+        uses: actions/checkout@v7
+        with:
+          repository: clusterio/clusterio
+          ref: ${{ steps.clusterio.outputs.tag }}
+      - name: Checkout ExpCluster
+        uses: actions/checkout@v7
+        with:
+          path: external_plugins/ExpCluster
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          registry-url: https://registry.npmjs.org
+      - name: Check the version and release notes
+        id: release
+        working-directory: external_plugins/ExpCluster
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          version="${HEAD_REF#release/}"
+          actual="$(node -p 'require("./exp_scenario/package.json").version')"
+          if [ "$version" != "$actual" ]; then
+            echo "::error::Branch $HEAD_REF does not match package version $actual"
+            exit 1
+          fi
+          # The title is "Release <version>" or "Release <version> - <name>"
+          title="$version"
+          if [[ "$PR_TITLE" == "Release $version - "* ]]; then
+            title="${PR_TITLE#Release }"
+          fi
+          notes="$(tr -d '\r' <<< "$PR_BODY" | sed '1,/^## Release notes *$/d')"
+          if [ -z "$notes" ]; then
+            echo "::error::No text found under \"## Release notes\" in the pull request description"
+            exit 1
+          fi
+          delimiter="$(node -p 'crypto.randomUUID()')"
+          {
+            echo "version=$version"
+            echo "title=$title"
+            echo "notes<<$delimiter"
+            echo "$notes"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm -r --filter="@expcluster/*" --fail-if-no-match publish --no-git-checks
+        env:
+          NODE_ENV: production
+
+  release:
+    needs: npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Tag the merge commit and create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.npm.outputs.version }}
+          TITLE: ${{ needs.npm.outputs.title }}
+          NOTES: ${{ needs.npm.outputs.notes }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          # Tagged separately because pr_to_changelog.mts finds the last release by
+          # its target branch, which --target with a commit would replace
+          gh api "repos/$GH_REPO/git/refs" -f "ref=refs/tags/$VERSION" -f "sha=$SHA" --silent
+          gh release create "$VERSION" --verify-tag --title "$TITLE" --notes-file - <<< "$NOTES"
