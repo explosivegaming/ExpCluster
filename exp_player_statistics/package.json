@@ -4,7 +4,10 @@
 	"description": "Clusterio plugin keeping player statistics on the controller",
 	"author": "Cooldude2606 <https://github.com/Cooldude2606>",
 	"license": "MIT",
-	"repository": "explosivegaming/ExpCluster",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/explosivegaming/ExpCluster"
+	},
 	"type": "module",
 	"main": "dist/node/index.js",
 	"scripts": {
