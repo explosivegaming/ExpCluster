@@ -7,6 +7,9 @@ on:
         description: Version to release, e.g. 7.1.0
         required: true
         type: string
+      name:
+        description: Release name, added after the version in the GitHub release title
+        type: string
       force:
         description: Continue when merged pull requests have changelog problems
         type: boolean
@@ -47,10 +50,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
+          NAME: ${{ inputs.name }}
         run: |
           {
             echo "Merging this publishes the npm packages, tags $VERSION and creates the GitHub release."
-            echo "Edit the release notes below to change them. Merge it before anything else, pull requests merged in the meantime are left out of the notes."
+            echo "Edit the title or the release notes below to change them on the release. Merge it before anything else, pull requests merged in the meantime are left out of the notes."
             if [ -s "$RUNNER_TEMP/problems.txt" ]; then
               echo
               echo "Changelog problems in merged pull requests:"
@@ -67,4 +71,4 @@ jobs:
             echo
             cat "$RUNNER_TEMP/notes.md"
           } > "$RUNNER_TEMP/body.md"
-          gh pr create --base main --head "release/$VERSION" --title "Release $VERSION" --body-file "$RUNNER_TEMP/body.md"
+          gh pr create --base main --head "release/$VERSION" --title "Release $VERSION${NAME:+ - $NAME}" --body-file "$RUNNER_TEMP/body.md"
