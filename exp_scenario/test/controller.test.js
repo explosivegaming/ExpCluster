@@ -24,19 +24,13 @@ for (const Message of [...plugin.messages, ...roles.plugin.messages, ...groups.p
 
 const logger = { child: () => logger, info: () => {}, warn: () => {}, error: () => {}, verbose: () => {} };
 
-// Silence the singleton logger to avoid polluting the test output
-lib.logger.silent = true;
-t.after(() => {
-	lib.logger.silent = false;
-});
-
 /** Run the plugin on a real controller, which is side effect free while not started, returns the handlers it registered. */
 async function startPlugin(t2, { withPlugins = true, databaseDirectory = t2.testdir() } = {}) {
 	const controllerConfig = new lib.ControllerConfig("controller", {
 		"controller.database_directory": databaseDirectory,
 		"controller.default_role_id": lib.Role.DefaultPlayerRoleId,
 	});
-	const controller = new Controller(logger, [], controllerConfig);
+	const controller = new Controller(logger, logger, [], controllerConfig);
 	controller.roles.set(new lib.Role(0, "Cluster Admin", "", new Set(["core.admin"])));
 	controller.roles.set(new lib.Role(1, "Player", "", new Set()));
 
@@ -74,10 +68,11 @@ async function startPlugin(t2, { withPlugins = true, databaseDirectory = t2.test
 
 /** Write the stored features as a previous run would have left them. */
 async function storeFeatures(databaseDirectory, records) {
-	await new lib.JsonIdDatastoreProvider(
-		path.join(databaseDirectory, "exp_scenario", "features.json"),
-		messages.FeatureRecord.fromJSON.bind(messages.FeatureRecord),
-	).save(new Map(records.map(record => [record.id, record])));
+	await new lib.JsonIdDatastoreProvider({
+		logger,
+		filePath: path.join(databaseDirectory, "exp_scenario", "features.json"),
+		fromJson: messages.FeatureRecord.fromJSON.bind(messages.FeatureRecord),
+	}).save(new Map(records.map(record => [record.id, record])));
 }
 
 /** The feature record with the given id. */
@@ -243,10 +238,11 @@ t.test("controller plugin", t2 => {
 
 /** Read players.json as the next run would. */
 async function loadPlayers(databaseDirectory) {
-	return new lib.JsonIdDatastoreProvider(
-		path.join(databaseDirectory, "exp_scenario", "players.json"),
-		messages.PlayerRecord.fromJSON.bind(messages.PlayerRecord),
-	).load();
+	return new lib.JsonIdDatastoreProvider({
+		logger,
+		filePath: path.join(databaseDirectory, "exp_scenario", "players.json"),
+		fromJson: messages.PlayerRecord.fromJSON.bind(messages.PlayerRecord),
+	}).load();
 }
 
 t.test("player settings", t2 => {

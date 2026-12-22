@@ -18,7 +18,7 @@ async function startPlugin(t2, setup = () => {}) {
 	const controllerConfig = new lib.ControllerConfig("controller", {
 		"controller.database_directory": t2.testdir(),
 	});
-	const controller = new Controller(logger, [], controllerConfig);
+	const controller = new Controller(logger, logger, [], controllerConfig);
 	setup(controller);
 
 	const broadcasts = [];

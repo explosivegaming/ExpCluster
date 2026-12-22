@@ -27,11 +27,6 @@ const pluginInfos = [
 ];
 const noPlugins = { waitFor: async () => undefined, checkInstalled: () => false, checkEnabled: () => false };
 
-lib.logger.silent = true;
-t.after(() => {
-	lib.logger.silent = false;
-});
-
 const discordRoles = { moderator: "200000000000000001", trusted: "200000000000000002", other: "200000000000000003" };
 const alice = { id: "300000000000000001", name: "Alice" };
 const bob = { id: "300000000000000002", name: "Bob" };
@@ -57,7 +52,7 @@ async function startPlugin(t2, { fakeOptions, mappings = defaultMappings } = {})
 		"controller.database_directory": t2.testdir(),
 		"controller.auth_secret": Buffer.from("test secret").toString("base64"),
 	});
-	const controller = new Controller(logger, [], controllerConfig);
+	const controller = new Controller(logger, logger, [], controllerConfig);
 	controller.roles.set(role(5, "Moderator"));
 	controller.roles.set(role(6, "Trusted"));
 	controller.roles.set(role(7, "Regular"));
@@ -99,7 +94,7 @@ async function settled(plugin) {
 
 t.test("entrypoint", async t2 => {
 	const controllerConfig = new lib.ControllerConfig("controller", { "controller.database_directory": t2.testdir() });
-	const controller = new Controller(logger, [], controllerConfig);
+	const controller = new Controller(logger, logger, [], controllerConfig);
 	await entrypoint({
 		controller, logger, plugin: { name: "exp_discord_sync" }, metrics: undefined, plugins: noPlugins,
 	});
@@ -226,7 +221,7 @@ t.test("syncing", t2 => {
 	});
 
 	t2.test("nothing is synced without exp_discord_auth", async t3 => {
-		const controller = new Controller(logger, [], new lib.ControllerConfig("controller", {
+		const controller = new Controller(logger, logger, [], new lib.ControllerConfig("controller", {
 			"controller.database_directory": t3.testdir(),
 		}));
 		controller.config.set("exp_discord_sync.bot_token", "token");
@@ -293,7 +288,7 @@ t.test("role mappings", t2 => {
 	t2.test("mappings are saved and loaded", async t3 => {
 		const { controller, plugin } = await startPlugin(t3);
 		await plugin.onShutdown();
-		const restarted = new Controller(logger, [], new lib.ControllerConfig("controller", {
+		const restarted = new Controller(logger, logger, [], new lib.ControllerConfig("controller", {
 			"controller.database_directory": controller.config.get("controller.database_directory"),
 		}));
 		restarted.roles.set(role(5, "Moderator"));

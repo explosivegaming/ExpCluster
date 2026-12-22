@@ -52,7 +52,7 @@ async function startPlugin(t2, { syncMode = "bidirectional", roles = sampleRoles
 		},
 	};
 	const instance = new Instance(
-		{ assignGamePort: () => 1 }, new TestConnector(), t2.testdir(), instanceConfig, server
+		{ assignGamePort: () => 1, logger }, new TestConnector(), t2.testdir(), instanceConfig, server
 	);
 	instance.handle = (Event, handler) => handlers.set(Event, handler);
 	instance.sendTo = async (dst, request) => {
@@ -98,7 +98,7 @@ t.test("entrypoint", async t2 => {
 	instanceConfig.set("instance.name", "test");
 	const server = { on: () => {}, handle: () => {} };
 	const instance = new Instance(
-		{ assignGamePort: () => 1 }, new TestConnector(), t2.testdir(), instanceConfig, server
+		{ assignGamePort: () => 1, logger }, new TestConnector(), t2.testdir(), instanceConfig, server
 	);
 	await entrypoint({ instance, host: {}, logger, plugin: { name: "exp_roles" } });
 	for (const hook of ["instanceConfigFieldChanged", "start"]) {
