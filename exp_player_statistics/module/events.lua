@@ -38,10 +38,18 @@ local function get_online_player(event)
     return player
 end
 
+--- @param event EventData.on_player_joined_game
+add(defines.events.on_player_joined_game, function(event)
+    local player = game.players[event.player_index]
+    ExpPlayerStatistics.set_chat_relay_history(player.name)
+end)
+
 --- @param event EventData.on_player_left_game
 add(defines.events.on_player_left_game, function(event)
     local player = game.players[event.player_index]
-    ExpPlayerStatistics.send_and_forget(player.name)
+    local name = player.name
+    ExpPlayerStatistics.send_and_forget(name)
+    ExpPlayerStatistics.send_chat_relay(name)
 end)
 
 --- Count a minute of afk time for every player who has been afk long enough

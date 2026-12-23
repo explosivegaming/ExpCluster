@@ -33,6 +33,13 @@ export default async function (context: InstancePluginContext) {
 		));
 	});
 
+	instance.server.handle("exp_player_statistics:chat_relay", async (event) => {
+		instance.sendTo("controller", new messages.BuildScoreEvent({
+			name = event.name,
+			score = event.score
+		}));
+	});
+
 	instance.hooks.playerEvent.attach(plugin.name, async event => {
 		if (event.type !== "join") {
 			return;

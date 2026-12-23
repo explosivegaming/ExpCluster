@@ -50,6 +50,33 @@ export function userStatistics(user?: Pick<lib.UserDetails, "playerStats">, stat
 	};
 }
 
+export const BuildScore = Type.Object({
+    name: Type.String(),
+    score: Type.Number(),
+});
+
+export type BuildScore = Static<typeof BuildScore>;
+
+export class BuildScoreEvent {
+    declare ['constructor']: typeof BuildScoreEvent;
+    static type = 'event' as const;
+    static src = 'controller' as const;
+    static dst = 'instance' as const;
+    static plugin = 'chat_relay' as const;
+    static permission = null;
+
+    constructor(
+        public name: string,
+        public score: number
+    ) {}
+
+    static jsonSchema = BuildScore;
+
+    static fromJSON(json: Static<typeof BuildScoreEvent.jsonSchema>) {
+        return new this(json.name, json.score);
+    }
+}
+
 /** Statistics gained by one player since the last update */
 export class StatisticsDelta {
 	constructor(
