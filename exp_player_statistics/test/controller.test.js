@@ -38,11 +38,13 @@ async function startPlugin(t2, databaseDirectory = t2.testdir()) {
 		subscriptionHandle(Class, handler);
 	};
 
-	await entrypoint({ plugin: { name: "exp_player_statistics" }, controller, logger });
+	const { hooks } = await entrypoint({ plugin: { name: "exp_player_statistics" }, controller, logger });
 	const delta = (name, stats) => new messages.StatisticsDelta(name, stats);
 	return {
 		controller,
+		hooks,
 		state,
+		handlers,
 		update: (...deltas) => handlers.get(messages.StatisticsUpdateEvent)(
 			new messages.StatisticsUpdateEvent(deltas.map(([name, stats]) => delta(name, stats))), fromInstance,
 		),
@@ -151,4 +153,98 @@ t.test("messages round trip through json", async t2 => {
 	t2.strictSame(messages.PlayerStatistics.fromJSON(JSON.parse(JSON.stringify(record))), record);
 	const event = new messages.StatisticsUpdateEvent([new messages.StatisticsDelta("bob", { Deaths: 2 })]);
 	t2.strictSame(messages.StatisticsUpdateEvent.fromJSON(JSON.parse(JSON.stringify(event))), event);
+	const last = new messages.StatisticsUpdateEvent([new messages.StatisticsDelta("bob", {}, true)]);
+	t2.strictSame(messages.StatisticsUpdateEvent.fromJSON(JSON.parse(JSON.stringify(last))), last);
+});
+
+/** Run the plugin with two running instances and collect the sessions it reports. */
+async function startSessions(t2, listener) {
+	const started = await startPlugin(t2);
+	const { controller, hooks, handlers } = started;
+	const instances = new Map([1, 2].map(id => [id, { id, status: "running" }]));
+	controller.instances.get = id => instances.get(id);
+
+	const ended = [];
+	hooks.sessionEnded.attach("test", listener ?? (async (instance, session) => { ended.push([instance.id, session]); }));
+	const event = (type, name, id) => controller.hooks.playerEvent.invoke(instances.get(id), { type, name });
+	return {
+		...started, ended,
+		update: (name, stats, left, id = 1) => handlers.get(messages.StatisticsUpdateEvent)(
+			new messages.StatisticsUpdateEvent([new messages.StatisticsDelta(name, stats, left)]),
+			lib.Address.fromShorthand({ instanceId: id }),
+		),
+		join: (name, id = 1) => event("join", name, id),
+		leave: (name, id = 1) => event("leave", name, id),
+		status: async (id, status) => {
+			const instance = instances.get(id);
+			const previous = instance.status;
+			instance.status = status;
+			await controller.hooks.instanceStatusChanged.invoke(instance, previous);
+		},
+	};
+}
+
+t.test("sessionEnded hook", t2 => {
+	t2.test("adds up every update since the player joined", async t3 => {
+		const { ended, join, leave, stored, update } = await startSessions(t3);
+		await update("alice", { MachinesBuilt: 100 });
+		await join("alice");
+		await update("alice", { MachinesBuilt: 10, Kills: 3 });
+		await leave("alice"); // Clusterio reports this separately, it can arrive before the last update
+		t3.strictSame(ended, [], "waits for the last update");
+		await update("alice", { MachinesBuilt: 20, MachinesRemoved: 5 }, true);
+		const before = await stored("alice");
+		await update("alice", {}, true);
+		await update("idle", {}, true);
+		t3.strictSame([await stored("alice"), await stored("idle")], [before, undefined], "an empty update stores nothing");
+		t3.strictSame(ended, [
+			[1, { player: "alice", stats: { MachinesBuilt: 30, Kills: 3, MachinesRemoved: 5 } }],
+		], "once");
+	});
+
+	t2.test("starts again each time the player joins", async t3 => {
+		const { ended, join, update } = await startSessions(t3);
+		await join("alice");
+		await update("alice", { MachinesBuilt: 10 }, true);
+		await join("alice");
+		await update("alice", { MachinesBuilt: 4 }, true);
+		t3.strictSame(ended.map(([, session]) => session.stats), [{ MachinesBuilt: 10 }, { MachinesBuilt: 4 }]);
+	});
+
+	t2.test("keeps instances and players apart", async t3 => {
+		const { ended, join, update } = await startSessions(t3);
+		await join("alice", 1);
+		await join("alice", 2);
+		await join("bob", 1);
+		await update("bob", { MachinesBuilt: 2 }, false, 1);
+		await update("alice", { MachinesBuilt: 3 }, true, 2);
+		await update("alice", { MachinesBuilt: 1 }, true, 1);
+		t3.strictSame(ended.map(([id, { player, stats }]) => [id, player, stats.MachinesBuilt]),
+			[[2, "alice", 3], [1, "alice", 1]]);
+	});
+
+	t2.test("leaves out sessions with numbers missing", async t3 => {
+		const { ended, join, update, status } = await startSessions(t3);
+		await update("bob", { MachinesBuilt: 5 }, true);
+		await join("carol");
+		await status(1, "unknown");
+		await status(1, "running");
+		await update("carol", { MachinesBuilt: 5 }, true);
+		t3.strictSame(ended, []);
+	});
+
+	t2.test("a listener that fails or never answers does not affect the statistics", async t3 => {
+		for (const listener of [
+			() => { throw new Error("broken"); },
+			async () => { throw new Error("broken"); },
+			() => new Promise(resolve => { setTimeout(resolve, 50); }),
+		]) {
+			const { join, update, stored } = await startSessions(t3, listener);
+			await join("alice");
+			await update("alice", { MachinesBuilt: 5 }, true);
+			t3.strictSame(await stored("alice"), { MachinesBuilt: 5 });
+		}
+	});
+
+	t2.end();
 });

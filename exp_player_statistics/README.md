@@ -66,3 +66,16 @@ ExpPlayerStatistics.units -- Suffix shown after the value, by statistic
 ## Node
 
 `StatisticsGetRequest` returns the totals of one player with Playtime and JoinCount added. `StatisticsListRequest` returns every stored record without them. Web plugins and control connections can subscribe to `PlayerStatisticsUpdatedEvent` with the `exp_player_statistics.view` permission.
+
+Other controller plugins can react when a player leaves, with everything they gained since they joined:
+
+```ts
+import type { PlayerStatistics } from "@expcluster/player-statistics/dist/node/controller.js";
+
+const statistics = await context.plugins.waitFor<PlayerStatistics>("exp_player_statistics");
+statistics?.hooks.sessionEnded.attach(plugin.name, async (instance, { player, stats }) => {
+	console.log(player, stats.MachinesBuilt ?? 0);
+});
+```
+
+It is not invoked when part of a session was missed, because the server stopped, the controller restarted or the host lost its connection. An instance must be restarted after updating this plugin before it reports sessions.

@@ -5,6 +5,7 @@
 		{ "path": "./exp_commands/" },
 		{ "path": "./exp_discord_auth/" },
 		{ "path": "./exp_discord_sync/" },
+		{ "path": "./exp_grief_detection/" },
 		{ "path": "./exp_groups/" },
 		{ "path": "./exp_gui/" },
 		{ "path": "./exp_reports/" },

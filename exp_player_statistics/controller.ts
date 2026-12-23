@@ -1,10 +1,26 @@
-import type { ControllerPluginContext } from "@clusterio/controller";
+import type { ControllerPluginContext, InstanceRecord } from "@clusterio/controller";
 import * as lib from "@clusterio/lib";
 import * as messages from "./messages.js";
 import * as path from "node:path";
 
+/** What a player gained from joining an instance until they left it. */
+export interface PlayerSession {
+	player: string;
+	stats: Record<string, number>;
+}
+
+export class PlayerStatisticsHooks extends lib.AsyncHookCollection {
+	/** A player left. Not invoked if part of the session was missed, such as after a controller restart. */
+	readonly sessionEnded = this.newHook<[instance: InstanceRecord, session: PlayerSession]>();
+}
+
+/** What other controller plugins get from `context.plugins.waitFor("exp_player_statistics")`. */
+export interface PlayerStatistics {
+	hooks: PlayerStatisticsHooks;
+}
+
 /** Keeps the statistics totals of every player, instances send what was gained since their last update. */
-export default async function (context: ControllerPluginContext) {
+export default async function (context: ControllerPluginContext): Promise<PlayerStatistics> {
 	const { controller, plugin } = context;
 	const databaseDirectory = controller.config.get("controller.database_directory");
 	const players = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
@@ -16,6 +32,10 @@ export default async function (context: ControllerPluginContext) {
 	function addDeltas(deltas: messages.StatisticsDelta[]) {
 		const changed = new Map<string, messages.PlayerStatistics>();
 		for (const delta of deltas) {
+			// The last update of a player is sent even when nothing changed
+			if (!Object.keys(delta.stats).length) {
+				continue;
+			}
 			const record = changed.get(delta.name)
 				?? players.getMutable(delta.name)
 				?? new messages.PlayerStatistics(delta.name);
@@ -31,6 +51,47 @@ export default async function (context: ControllerPluginContext) {
 		}
 	}
 
+	const hooks = new PlayerStatisticsHooks(context.logger);
+	/** What each player gained since they joined, by instance and name. Only holds players whose join was seen. */
+	const sessions = new Map<number, Map<string, PlayerSession>>();
+
+	function addToSessions(deltas: messages.StatisticsDelta[], instanceId: number) {
+		const online = sessions.get(instanceId);
+		const instance = controller.instances.get(instanceId);
+		if (!online || !instance) {
+			return;
+		}
+		for (const { name, stats, left } of deltas) {
+			const session = online.get(name);
+			if (!session) {
+				continue;
+			}
+			for (const [statistic, value] of Object.entries(stats)) {
+				if (Number.isFinite(value)) {
+					session.stats[statistic] = (session.stats[statistic] ?? 0) + value;
+				}
+			}
+			if (left) {
+				online.delete(name);
+				void hooks.sessionEnded.invoke(instance, session);
+			}
+		}
+	}
+
+	controller.hooks.playerEvent.attach(plugin.name, async (instance, event) => {
+		if (event.type === "join") {
+			const online = sessions.get(instance.id) ?? new Map<string, PlayerSession>();
+			sessions.set(instance.id, online.set(event.name, { player: event.name, stats: {} }));
+		}
+	});
+
+	// Updates can be lost while an instance is not running or not connected
+	controller.hooks.instanceStatusChanged.attach(plugin.name, async instance => {
+		if (instance.status !== "running") {
+			sessions.delete(instance.id);
+		}
+	});
+
 	players.on("update", updates => {
 		controller.subscriptions.broadcast(new messages.PlayerStatisticsUpdatedEvent(updates));
 	});
@@ -40,8 +101,9 @@ export default async function (context: ControllerPluginContext) {
 		return updates.length ? new messages.PlayerStatisticsUpdatedEvent(updates) : null;
 	});
 
-	controller.handle(messages.StatisticsUpdateEvent, async (event: messages.StatisticsUpdateEvent) => {
+	controller.handle(messages.StatisticsUpdateEvent, async (event: messages.StatisticsUpdateEvent, src: lib.Address) => {
 		addDeltas(event.deltas);
+		addToSessions(event.deltas, src.id);
 	});
 
 	controller.handle(messages.StatisticsGetRequest, async (request: messages.StatisticsGetRequest) => {
@@ -60,4 +122,6 @@ export default async function (context: ControllerPluginContext) {
 	controller.hooks.shutdown.attach(plugin.name, async () => {
 		await players.save();
 	});
+
+	return { hooks };
 }

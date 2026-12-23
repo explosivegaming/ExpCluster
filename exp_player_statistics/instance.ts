@@ -3,7 +3,7 @@ import * as messages from "./messages.js";
 
 /** Sent by the lua side with what each player gained since the last update. */
 export type IpcStatisticsUpdate = {
-	players: { name: string, stats: Record<string, number> }[],
+	players: { name: string, stats: Record<string, number>, left?: boolean }[],
 };
 
 /**
@@ -29,7 +29,7 @@ export default async function (context: InstancePluginContext) {
 
 	instance.server.handle("exp_player_statistics:update", async (event: IpcStatisticsUpdate) => {
 		instance.sendTo("controller", new messages.StatisticsUpdateEvent(
-			event.players.map(player => new messages.StatisticsDelta(player.name, player.stats)),
+			event.players.map(player => new messages.StatisticsDelta(player.name, player.stats, player.left)),
 		));
 	});
 
