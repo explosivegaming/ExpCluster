@@ -13,6 +13,12 @@ local send_interval = 5 * 3600 -- 5 minutes
 --- @type table<defines.events, fun(event: EventData)>
 local events = {}
 
+--- @type ExpPlayerStatistics.Data
+local script_data = {}
+Storage.register(script_data, function(tbl)
+    script_data = tbl
+end)
+
 --- Add a handler, chained after any other for the same event
 --- @param event_id defines.events
 --- @param handler fun(event: EventData)
