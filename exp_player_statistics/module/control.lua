@@ -109,6 +109,19 @@ local function take_unsent(name)
     return stats
 end
 
+--- Send a chat relay event
+--- @param name string
+--- @param score number
+function ExpPlayerStatistics.send_chat_relay(name, score)
+    clusterio_api.send_json(
+        "exp_player_statistics:chat_relay",
+        {
+            name = name,
+            score = score,
+        }
+    )
+end
+
 --- Send what a player gained to the controller
 --- @param name string
 function ExpPlayerStatistics.send(name)
