@@ -16,6 +16,7 @@ export const plugin: lib.PluginDeclaration = {
 	instanceEntrypoint: "./dist/node/instance.js",
 
 	messages: [
+		messages.BuildScoreEvent,
 		messages.StatisticsUpdateEvent,
 		messages.PlayerStatisticsUpdatedEvent,
 		messages.StatisticsGetRequest,

@@ -54,6 +54,10 @@ export default async function (context: ControllerPluginContext) {
 
 	controller.handle(messages.StatisticsListRequest, async () => [...players.values()]);
 
+	controller.handle(messages.BuildScoreEvent, async (event: messages.BuildScoreEvent) => {
+		
+	});
+
 	controller.hooks.save.attach(plugin.name, async () => {
 		await players.save();
 	});
