@@ -113,7 +113,6 @@ end
 
 --- Send a chat relay event
 --- @param name string
---- @param score number
 function ExpPlayerStatistics.set_chat_relay_history(name)
     data_check[name] = {
         MachinesBuilt = ExpPlayerStatistics.get(name, "MachinesBuilt"),
