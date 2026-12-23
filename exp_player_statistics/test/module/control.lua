@@ -10,7 +10,7 @@ Suite.test("increment() adds to the unsent statistics", function(env)
     Suite.eq(Stats.get(alice, "Deaths"), 0, "missing statistics are zero")
 end)
 
-Suite.test("send_all() sends every player with changes in one update", function(env)
+Suite.test("send_all() sends every player with changes", function(env)
     local Stats = env.Statistics
     local alice = env.add_player{ name = "alice" }
     local bob = env.add_player{ name = "bob" }
@@ -27,6 +27,31 @@ Suite.test("send_all() sends every player with changes in one update", function(
         { name = "alice", stats = { Kills = 2 } },
         { name = "bob", stats = { Deaths = 1 } },
     }, "players without changes are left out")
+end)
+
+Suite.test("send_all() keeps each update small enough to arrive in order", function(env)
+    local Stats = env.Statistics
+    for i = 1, 9 do
+        local player = env.add_player{ name = "a_player_with_a_long_name_" .. i }
+        for _, statistic in ipairs(Stats.display_order) do
+            Stats.increment(player, statistic, 1234567)
+        end
+    end
+    Stats.send_all()
+
+    local seen = 0
+    for _, update in ipairs(env.sent) do
+        local size = 100
+        for _, player in ipairs(update.data.players) do
+            seen = seen + 1
+            size = size + #player.name + 25
+            for statistic, value in pairs(player.stats) do
+                size = size + #statistic + #tostring(value) + 4
+            end
+        end
+        assert(size < 4000, "an update of " .. size .. " bytes goes through a file")
+    end
+    Suite.eq(seen, 9, "every player is sent once")
 end)
 
 Suite.test("sending clears the unsent statistics but keeps the total", function(env)
@@ -90,6 +115,13 @@ Suite.test("send_and_forget() sends then drops the totals", function(env)
     Stats.send_and_forget("alice")
     Suite.eq(assert(env.sent[1]).data.players[1].stats, { Kills = 1 }, "the unsent delta is sent")
     Suite.eq(Stats.get(alice, "Kills"), 0, "nothing is kept")
+end)
+
+Suite.test("send_and_forget() marks the last update, even without changes", function(env)
+    local Stats = env.Statistics
+    env.add_player{ name = "alice" }
+    Stats.send_and_forget("alice")
+    Suite.eq(assert(env.sent[1]).data.players, { { name = "alice", stats = {}, left = true } }, "the controller learns the player left")
 end)
 
 Suite.test("discard_unsent() drops what was not sent", function(env)

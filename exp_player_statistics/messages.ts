@@ -55,19 +55,26 @@ export class StatisticsDelta {
 	constructor(
 		public name: string,
 		public stats: Record<string, number>,
+		/** This is the last update of the player before they left */
+		public left: boolean = false,
 	) {}
 
 	static jsonSchema = Type.Object({
 		name: Type.String(),
 		stats: StatsSchema,
+		left: Type.Optional(Type.Boolean()),
 	});
 
 	toJSON() {
-		return { name: this.name, stats: this.stats };
+		const json: Static<typeof StatisticsDelta.jsonSchema> = { name: this.name, stats: this.stats };
+		if (this.left) {
+			json.left = true;
+		}
+		return json;
 	}
 
 	static fromJSON(json: Static<typeof this.jsonSchema>) {
-		return new this(json.name, json.stats);
+		return new this(json.name, json.stats, json.left ?? false);
 	}
 }
 

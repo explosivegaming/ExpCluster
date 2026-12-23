@@ -118,7 +118,7 @@ Suite.test("leaving sends the player and forgets them", function(env)
     Stats.increment(bob, "Kills")
     env.raise("on_player_left_game", { player_index = alice.index })
 
-    Suite.eq(assert(env.sent[1]).data.players, { { name = "alice", stats = { Kills = 1 } } }, "only the player leaving")
+    Suite.eq(assert(env.sent[1]).data.players, { { name = "alice", stats = { Kills = 1 }, left = true } }, "only the player leaving")
     Suite.eq(Stats.get(alice, "Kills"), 0, "forgotten")
     Suite.eq(Stats.get(bob, "Kills"), 1, "others are kept")
 end)

@@ -46,6 +46,9 @@ local time_statistics = { Playtime = true, AfkTime = true }
 local long_time_format = ExpUtil.format_time_factory_locale{ format = "long", coefficient = 3600, hours = true, minutes = true }
 local short_time_format = ExpUtil.format_time_factory_locale{ format = "short", coefficient = 3600, hours = true, minutes = true }
 
+--- Keeps an update below the 4000 bytes at which clusterio uses a file
+local players_per_update = 4
+
 local unsent = {} --- @type table<string, ExpPlayerStatistics.Stats>
 local totals = {} --- @type table<string, ExpPlayerStatistics.Stats>
 Storage.register({ unsent, totals }, function(tbl)
@@ -118,12 +121,17 @@ function ExpPlayerStatistics.send(name)
     end
 end
 
---- Send what every player gained to the controller, in one update
+--- Send what every player gained to the controller, a few players at a time
+--- Clusterio passes larger messages through a file, those can arrive after the last update of a player who leaves
 function ExpPlayerStatistics.send_all()
     local players, count = {}, 0
     for name in pairs(unsent) do
         count = count + 1
         players[count] = { name = name, stats = take_unsent(name) }
+        if count == players_per_update then
+            clusterio_api.send_json("exp_player_statistics:update", { players = players })
+            players, count = {}, 0
+        end
     end
     if count > 0 then
         clusterio_api.send_json("exp_player_statistics:update", { players = players })
@@ -131,9 +139,12 @@ function ExpPlayerStatistics.send_all()
 end
 
 --- Send what a player gained and forget them, called when they leave
+--- Always sent, so the controller knows it has everything from this session
 --- @param name string
 function ExpPlayerStatistics.send_and_forget(name)
-    ExpPlayerStatistics.send(name)
+    clusterio_api.send_json("exp_player_statistics:update", {
+        players = { { name = name, stats = take_unsent(name) or {}, left = true } },
+    })
     totals[name] = nil
 end
 
