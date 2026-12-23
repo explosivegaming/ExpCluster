@@ -48,9 +48,11 @@ local short_time_format = ExpUtil.format_time_factory_locale{ format = "short", 
 
 local unsent = {} --- @type table<string, ExpPlayerStatistics.Stats>
 local totals = {} --- @type table<string, ExpPlayerStatistics.Stats>
-Storage.register({ unsent, totals }, function(tbl)
+local data_check = {} --- @type table<string, ExpPlayerStatistics.Stats>
+Storage.register({ unsent, totals, data_check }, function(tbl)
     unsent = tbl[1]
     totals = tbl[2]
+    data_check = tbl[3]
 end)
 
 --- Add to a statistic of a player
@@ -112,7 +114,21 @@ end
 --- Send a chat relay event
 --- @param name string
 --- @param score number
-function ExpPlayerStatistics.send_chat_relay(name, score)
+function ExpPlayerStatistics.set_chat_relay_history(name)
+    data_check[name] = {
+        MachinesBuilt = ExpPlayerStatistics.get(name, "MachinesBuilt"),
+        MachinesRemoved = ExpPlayerStatistics.get(name, "MachinesRemoved"),
+    }
+end
+
+--- Send a chat relay event
+--- @param name string
+function ExpPlayerStatistics.send_chat_relay(name)
+    local score = ExpPlayerStatistics.get(name, "MachinesBuilt") -
+    ExpPlayerStatistics.get(name, "MachinesRemoved") -
+    data_check[name].MachinesBuilt +
+    data_check[name].MachinesRemoved
+    data_check[name] = nil
     clusterio_api.send_json(
         "exp_player_statistics:chat_relay",
         {

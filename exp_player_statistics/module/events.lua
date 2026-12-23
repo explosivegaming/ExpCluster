@@ -13,14 +13,6 @@ local send_interval = 5 * 3600 -- 5 minutes
 --- @type table<defines.events, fun(event: EventData)>
 local events = {}
 
---- @type ExpPlayerStatistics.Data
-local script_data = {
-    data_check = {}
-}
-Storage.register(script_data, function(tbl)
-    script_data = tbl
-end)
-
 --- Add a handler, chained after any other for the same event
 --- @param event_id defines.events
 --- @param handler fun(event: EventData)
@@ -49,12 +41,7 @@ end
 --- @param event EventData.on_player_joined_game
 add(defines.events.on_player_joined_game, function(event)
     local player = game.players[event.player_index]
-    local name = player.name
-    if not script_data.data_check[name] then return end
-    script_data.data_check[name] = {
-        MachinesBuilt = ExpPlayerStatistics.get(name, "MachinesBuilt"),
-        MachinesRemoved = ExpPlayerStatistics.get(name, "MachinesRemoved"),
-    }
+    ExpPlayerStatistics.set_chat_relay_history(player.name)
 end)
 
 --- @param event EventData.on_player_left_game
@@ -62,15 +49,7 @@ add(defines.events.on_player_left_game, function(event)
     local player = game.players[event.player_index]
     local name = player.name
     ExpPlayerStatistics.send_and_forget(name)
-    if not script_data.data_check[name] then return end
-    ExpPlayerStatistics.send_chat_relay(
-        name,
-        ExpPlayerStatistics.get(name, "MachinesBuilt") -
-        ExpPlayerStatistics.get(name, "MachinesRemoved") -
-        script_data.data_check[name].MachinesBuilt +
-        script_data.data_check[name].MachinesRemoved
-    )
-    script_data.data_check[name] = nil
+    ExpPlayerStatistics.send_chat_relay(name)
 end)
 
 --- Count a minute of afk time for every player who has been afk long enough
