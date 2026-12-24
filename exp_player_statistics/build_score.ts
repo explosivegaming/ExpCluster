@@ -47,7 +47,7 @@ export function offerBuildScore(controller: Controller) {
 					send = given;
 					return () => { send = undefined; };
 				},
-				template: "{player} left. Build score {score} (built {built}, removed {removed}), "
+				template: "Build score of {player}: {score} (built {built}, removed {removed}), "
 					+ "deconstruction planner uses: {planner}",
 				variables: {
 					score: ({ built, removed }: BuildScore) => built - removed,
