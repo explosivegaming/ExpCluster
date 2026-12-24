@@ -38,10 +38,16 @@ local function get_online_player(event)
     return player
 end
 
+--- @param event EventData.on_player_joined_game
+add(defines.events.on_player_joined_game, function(event)
+    ExpPlayerStatistics.start_session(game.players[event.player_index].name)
+end)
+
 --- @param event EventData.on_player_left_game
 add(defines.events.on_player_left_game, function(event)
     local player = game.players[event.player_index]
     ExpPlayerStatistics.send_and_forget(player.name)
+    ExpPlayerStatistics.end_session(player.name)
 end)
 
 --- Count a minute of afk time for every player who has been afk long enough

@@ -39,9 +39,17 @@ Times are in minutes.
 
 Damage and kills from a car, spidertron or locomotive count for the driver, or the passenger when there is no driver. The simple counters and the display order are in `module/config.lua`.
 
+## Build score
+
+When a player leaves, their build score since they joined is offered to the Chat Relay plugin, if it is installed: `MachinesBuilt` minus `MachinesRemoved`, and how often they used a deconstruction planner. Chat Relay sends it to the maintenance channel by default. Nothing is sent when all three are zero.
+
+A low score is a hint, not proof. An entity that a player marks for deconstruction and then mines counts as removed twice. Players who are online when the instance stops get no score.
+
 ## Permissions
 
 `exp_player_statistics.view` is granted by default. It allows viewing the statistics of every player and subscribing to their updates.
+
+`exp_player_statistics.no_build_score` leaves players with that role out of the build score. Admins have every permission, so they are always left out.
 
 ## Web
 

@@ -56,7 +56,8 @@ async function startPlugin(t2, { status = "running", stats = { Kills: 3 } } = {}
 
 	const pluginLogger = { ...logger, warn: message => state.warnings.push(message) };
 	await entrypoint({ plugin: { name: "exp_player_statistics" }, instance, host: {}, logger: pluginLogger });
-	return { instance, state, updateIPC: event => ipc.get("exp_player_statistics:update")(event) };
+	return { instance, state, updateIPC: event => ipc.get("exp_player_statistics:update")(event),
+		sessionIPC: event => ipc.get("exp_player_statistics:session")(event) };
 }
 
 /** The payload of a recorded receive_totals command. */
@@ -78,6 +79,12 @@ t.test("instance plugin", t2 => {
 			["alice", { Kills: 1 }],
 			["bob", { Deaths: 2 }],
 		]);
+	});
+
+	t2.test("exp_player_statistics:session is forwarded to the controller", async t3 => {
+		const { state, sessionIPC } = await startPlugin(t3);
+		await sessionIPC({ name: "alice", stats: { MachinesBuilt: 3 } });
+		t3.strictSame(state.sent, [new messages.SessionEndedEvent("alice", { MachinesBuilt: 3 })]);
 	});
 
 	t2.test("a player joining is sent their totals", async t3 => {

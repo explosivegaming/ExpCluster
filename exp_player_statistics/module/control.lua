@@ -48,9 +48,15 @@ local short_time_format = ExpUtil.format_time_factory_locale{ format = "short", 
 
 local unsent = {} --- @type table<string, ExpPlayerStatistics.Stats>
 local totals = {} --- @type table<string, ExpPlayerStatistics.Stats>
-Storage.register({ unsent, totals }, function(tbl)
+--- What each online player gained since they joined
+local sessions = {} --- @type table<string, ExpPlayerStatistics.Stats>
+Storage.register({ unsent, totals, sessions }, function(tbl)
     unsent = tbl[1]
     totals = tbl[2]
+    sessions = tbl[3] or {}
+end, function(tbl)
+    -- Everyone joins again after a server start, and older saves do not have this
+    tbl[3] = {}
 end)
 
 --- Add to a statistic of a player
@@ -59,6 +65,10 @@ end)
 --- @param amount number? Defaults to 1
 function ExpPlayerStatistics.increment(player, statistic, amount)
     local name = player.name
+    local session = sessions[name]
+    if session then
+        session[statistic] = (session[statistic] or 0) + (amount or 1)
+    end
     local stats = unsent[name]
     if not stats then
         stats = {}
@@ -135,6 +145,21 @@ end
 function ExpPlayerStatistics.send_and_forget(name)
     ExpPlayerStatistics.send(name)
     totals[name] = nil
+end
+
+--- Start counting what a player does until they leave, called when they join
+--- @param name string
+function ExpPlayerStatistics.start_session(name)
+    sessions[name] = {}
+end
+
+--- Send what a player gained since they joined, called when they leave
+--- @param name string
+function ExpPlayerStatistics.end_session(name)
+    local stats = sessions[name]
+    if not stats then return end
+    sessions[name] = nil
+    clusterio_api.send_json("exp_player_statistics:session", { name = name, stats = stats })
 end
 
 --- Called by the instance plugin over rcon when the server starts

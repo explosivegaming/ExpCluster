@@ -158,3 +158,31 @@ export class StatisticsListRequest {
 	static permission = "exp_player_statistics.view" as const;
 	static Response = lib.jsonArray(PlayerStatistics);
 }
+
+/** Sent by an instance when a player leaves, with what they gained since they joined it. */
+export class SessionEndedEvent {
+	declare ["constructor"]: typeof SessionEndedEvent;
+	static plugin = "exp_player_statistics" as const;
+	static type = "event" as const;
+	static src = "instance" as const;
+	static dst = "controller" as const;
+	static permission = null;
+
+	constructor(
+		public name: string,
+		public stats: Record<string, number>,
+	) {}
+
+	static jsonSchema = Type.Object({
+		name: Type.String(),
+		stats: StatsSchema,
+	});
+
+	toJSON() {
+		return { name: this.name, stats: this.stats };
+	}
+
+	static fromJSON(json: Static<typeof this.jsonSchema>) {
+		return new this(json.name, json.stats);
+	}
+}

@@ -10,6 +10,10 @@ for (const Message of pluginDeclaration.messages) {
 	lib.Link.register(Message);
 }
 
+for (const permission of pluginDeclaration.permissions) {
+	lib.definePermission(permission);
+}
+
 const logger = { child: () => logger, info: () => {}, warn: () => {}, error: () => {}, verbose: () => {} };
 
 const fromInstance = lib.Address.fromShorthand({ instanceId: 1 });
@@ -38,10 +42,12 @@ async function startPlugin(t2, databaseDirectory = t2.testdir()) {
 		subscriptionHandle(Class, handler);
 	};
 
-	await entrypoint({ plugin: { name: "exp_player_statistics" }, controller, logger });
+	const { chatRelay } = await entrypoint({ plugin: { name: "exp_player_statistics" }, controller, logger });
 	const delta = (name, stats) => new messages.StatisticsDelta(name, stats);
 	return {
 		controller,
+		handlers,
+		chatRelay,
 		state,
 		update: (...deltas) => handlers.get(messages.StatisticsUpdateEvent)(
 			new messages.StatisticsUpdateEvent(deltas.map(([name, stats]) => delta(name, stats))), fromInstance,
@@ -136,7 +142,7 @@ t.test("controller plugin", t2 => {
 
 t.test("permissions", async t2 => {
 	const names = pluginDeclaration.permissions.map(permission => permission.name);
-	t2.strictSame(names, ["exp_player_statistics.view"]);
+	t2.strictSame(names, ["exp_player_statistics.view", "exp_player_statistics.no_build_score"]);
 	for (const Message of [
 		messages.StatisticsGetRequest, messages.StatisticsListRequest, messages.PlayerStatisticsUpdatedEvent,
 	]) {
@@ -151,4 +157,79 @@ t.test("messages round trip through json", async t2 => {
 	t2.strictSame(messages.PlayerStatistics.fromJSON(JSON.parse(JSON.stringify(record))), record);
 	const event = new messages.StatisticsUpdateEvent([new messages.StatisticsDelta("bob", { Deaths: 2 })]);
 	t2.strictSame(messages.StatisticsUpdateEvent.fromJSON(JSON.parse(JSON.stringify(event))), event);
+	const session = new messages.SessionEndedEvent("bob", { MachinesBuilt: 2 });
+	t2.strictSame(messages.SessionEndedEvent.fromJSON(JSON.parse(JSON.stringify(session))), session);
+});
+
+/** Subscribe to the build score as Chat Relay does, and collect what is announced for each session. */
+async function startBuildScore(t2) {
+	const { controller, chatRelay, handlers } = await startPlugin(t2);
+	const instance = { id: 1 };
+	controller.instances.get = id => (id === 1 ? instance : undefined);
+	const { subscribe, variables } = chatRelay.events.build_score;
+	const announced = [];
+	const stop = subscribe((from, score) => {
+		t2.equal(from, instance, "with the record of the instance");
+		announced.push({ ...score, score: variables.score(score) });
+	});
+	return {
+		controller, announced, stop,
+		leave: (name, stats, id = 1) => handlers.get(messages.SessionEndedEvent)(
+			new messages.SessionEndedEvent(name, stats), lib.Address.fromShorthand({ instanceId: id }),
+		),
+	};
+}
+
+t.test("build score", t2 => {
+	t2.test("is announced when a player leaves", async t3 => {
+		const { announced, leave } = await startBuildScore(t3);
+		await leave("alice", { MachinesBuilt: 3, MachinesRemoved: 872, DeconstructionPlannerUsed: 2, Kills: 1 });
+		await leave("bob", { MachinesBuilt: 5 });
+		await leave("carol", { DeconstructionPlannerUsed: 1 });
+		t3.strictSame(announced, [
+			{ player: "alice", built: 3, removed: 872, planner: 2, score: -869 },
+			{ player: "bob", built: 5, removed: 0, planner: 0, score: 5 },
+			{ player: "carol", built: 0, removed: 0, planner: 1, score: 0 },
+		]);
+	});
+
+	t2.test("is left out when there is nothing to report", async t3 => {
+		const { announced, leave, stop } = await startBuildScore(t3);
+		await leave("alice", {});
+		await leave("alice", { Kills: 3 });
+		await leave("alice", { MachinesBuilt: 1 }, 2);
+		stop();
+		await leave("alice", { MachinesBuilt: 1 });
+		t3.strictSame(announced, []);
+	});
+
+	t2.test("is left out for users with the no_build_score permission", async t3 => {
+		const { controller, announced, leave } = await startBuildScore(t3);
+		for (const [id, name, permission] of [
+			[5, "alice", "exp_player_statistics.no_build_score"], [6, "bob", "exp_player_statistics.view"], [7, "admin", "core.admin"],
+		]) {
+			controller.roles.set(new lib.Role(id, name, "", new Set([permission])));
+			const user = controller.users.getOrCreateUser(name);
+			user.roleIds = new Set([id]);
+			controller.users.records.set(user);
+		}
+		for (const name of ["alice", "bob", "admin", "carol"]) {
+			await leave(name, { MachinesBuilt: 1 });
+		}
+		t3.strictSame(announced.map(({ player }) => player), ["bob", "carol"], "admins have every permission, carol has no user");
+	});
+
+	t2.test("has every value that its message uses", async t3 => {
+		const { template, example, variables } = (await startPlugin(t3)).chatRelay.events.build_score;
+		const values = [...template.matchAll(/\{(\w+)\}/g)].map(match => match[1]);
+		t3.strictSame(values.filter(value => !(value in example) && !(value in variables)), []);
+		t3.ok(values.length);
+	});
+
+	t2.test("needs nobody to listen", async t3 => {
+		const { handlers } = await startPlugin(t3);
+		await handlers.get(messages.SessionEndedEvent)(new messages.SessionEndedEvent("alice", { MachinesBuilt: 1 }), fromInstance);
+	});
+
+	t2.end();
 });

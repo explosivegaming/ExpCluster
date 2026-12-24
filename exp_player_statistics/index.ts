@@ -4,6 +4,7 @@ import * as messages from "./messages.js";
 declare module "@clusterio/lib" {
 	export interface Permissions {
 		"exp_player_statistics.view": never;
+		"exp_player_statistics.no_build_score": never;
 	}
 }
 
@@ -17,6 +18,7 @@ export const plugin: lib.PluginDeclaration = {
 
 	messages: [
 		messages.StatisticsUpdateEvent,
+		messages.SessionEndedEvent,
 		messages.PlayerStatisticsUpdatedEvent,
 		messages.StatisticsGetRequest,
 		messages.StatisticsListRequest,
@@ -28,6 +30,11 @@ export const plugin: lib.PluginDeclaration = {
 			title: "View player statistics",
 			description: "View the statistics of every player and subscribe to their updates",
 			grantByDefault: true,
+		},
+		{
+			name: "exp_player_statistics.no_build_score",
+			title: "No build score",
+			description: "Leave these players out of the build score. Admins always are.",
 		},
 	],
 
