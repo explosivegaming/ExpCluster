@@ -28,8 +28,8 @@ function isExempt(controller: Controller, player: string) {
 	}
 }
 
-/** Offers the build score of each player who leaves to the Chat Relay plugin. Nothing here depends on it. */
-export function offerBuildScore(controller: Controller) {
+/** Register the session handler and return the optional Chat Relay event definition. */
+export function registerBuildScore(controller: Controller) {
 	let send: Send | undefined;
 
 	controller.handle(messages.SessionEndedEvent, async ({ name, stats }: messages.SessionEndedEvent, src: lib.Address) => {
@@ -40,6 +40,8 @@ export function offerBuildScore(controller: Controller) {
 		}
 	});
 
+	// Chat Relay discovers this object on the controller plugin's returned chatRelay property.
+	// https://github.com/PHIDIAS0303/chat_relay/blob/main/docs/plugin-notifications.md
 	return {
 		events: {
 			build_score: {

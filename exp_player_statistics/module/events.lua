@@ -40,12 +40,13 @@ end
 
 --- @param event EventData.on_player_joined_game
 add(defines.events.on_player_joined_game, function(event)
-    ExpPlayerStatistics.start_session(game.players[event.player_index].name)
+    local player = assert(game.get_player(event.player_index), "Missing player on join")
+    ExpPlayerStatistics.start_session(player.name)
 end)
 
 --- @param event EventData.on_player_left_game
 add(defines.events.on_player_left_game, function(event)
-    local player = game.players[event.player_index]
+    local player = assert(game.get_player(event.player_index), "Missing player on leave")
     ExpPlayerStatistics.send_and_forget(player.name)
     ExpPlayerStatistics.end_session(player.name)
 end)

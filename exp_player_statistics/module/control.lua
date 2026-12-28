@@ -55,7 +55,8 @@ Storage.register({ unsent, totals, sessions }, function(tbl)
     totals = tbl[2]
     sessions = tbl[3] or {}
 end, function(tbl)
-    -- Everyone joins again after a server start, and older saves do not have this
+    -- On server start every player rejoins. Drop unfinished sessions and add
+    -- the missing table to older saves. A normal load only restores references.
     tbl[3] = {}
 end)
 

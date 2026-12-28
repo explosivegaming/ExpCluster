@@ -15,6 +15,12 @@ Suite.test("counters go up by one for online players", function(env)
     Suite.eq(Stats.get(bob, "ChatMessages"), 0, "offline players are skipped")
 end)
 
+Suite.test("session events require a player", function(env)
+    Suite.throws(function() env.raise("on_player_joined_game", { player_index = 1 }) end, "Missing player on join", "join")
+    Suite.throws(function() env.raise("on_player_left_game", { player_index = 1 }) end, "Missing player on leave", "leave")
+    Suite.empty(env.sent, "no report for a missing player")
+end)
+
 Suite.test("a player who leaves sends what they did since they joined", function(env)
     local Stats = env.Statistics
     local alice = env.add_player{ name = "alice" }

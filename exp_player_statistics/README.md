@@ -43,7 +43,11 @@ Damage and kills from a car, spidertron or locomotive count for the driver, or t
 
 When a player leaves an instance, Player Statistics offers Chat Relay their score for that session (`MachinesBuilt` minus `MachinesRemoved`) and how often they used a deconstruction planner. It skips sessions where all three counts are zero.
 
-Discord delivery requires a version of [Chat Relay](https://github.com/PHIDIAS0303/chat_relay) that supports `chatRelay.events`. Chat Relay 2.2.x and earlier ignore this event. By default, reports are sent only when separate maintenance routing is enabled and the instance has a valid maintenance channel. A Clusterio administrator can change the route or turn off the event in Chat Relay.
+Player Statistics works without Chat Relay. For Discord delivery, install a version of Chat Relay that supports [plugin events](https://github.com/PHIDIAS0303/chat_relay/blob/main/docs/plugin-notifications.md) through `chatRelay.events`. Chat Relay 2.2.x and earlier ignore this event.
+
+In **Chat Relay → Templates → Exp Player Statistics → Build score**, a Clusterio administrator can preview and edit the message. Its variables are `{player}`, `{built}`, `{removed}`, `{planner}` and `{score}`.
+
+By default, reports wait for **Separate maintenance channel** and a valid maintenance channel for the instance. Choose a channel with the intended Discord audience. In **Settings → Notifications**, check which other events use that channel and change the destination or disable any event as needed.
 
 A low score is a hint, not proof. An entity that a player marks for deconstruction and then mines counts as removed twice. Players who are online when the instance stops get no score.
 
