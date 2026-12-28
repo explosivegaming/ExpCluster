@@ -41,7 +41,9 @@ Damage and kills from a car, spidertron or locomotive count for the driver, or t
 
 ## Build score
 
-When a player leaves, their build score since they joined is offered to the Chat Relay plugin, if it is installed: `MachinesBuilt` minus `MachinesRemoved`, and how often they used a deconstruction planner. Chat Relay sends it to the maintenance channel by default. Nothing is sent when all three are zero.
+When a player leaves an instance, Player Statistics offers Chat Relay their score for that session (`MachinesBuilt` minus `MachinesRemoved`) and how often they used a deconstruction planner. It skips sessions where all three counts are zero.
+
+Discord delivery requires a version of [Chat Relay](https://github.com/PHIDIAS0303/chat_relay) that supports `chatRelay.events`. Chat Relay 2.2.x and earlier ignore this event. By default, reports are sent only when separate maintenance routing is enabled and the instance has a valid maintenance channel. A Clusterio administrator can change the route or turn off the event in Chat Relay.
 
 A low score is a hint, not proof. An entity that a player marks for deconstruction and then mines counts as removed twice. Players who are online when the instance stops get no score.
 
@@ -49,7 +51,7 @@ A low score is a hint, not proof. An entity that a player marks for deconstructi
 
 `exp_player_statistics.view` is granted by default. It allows viewing the statistics of every player and subscribing to their updates.
 
-`exp_player_statistics.no_build_score` leaves players with that role out of the build score. Admins have every permission, so they are always left out.
+Players are exempt from build score reports if their **Clusterio roles** grant `exp_player_statistics.no_build_score` or `core.admin`. Discord roles and Factorio admin status alone do not grant this exemption.
 
 ## Web
 

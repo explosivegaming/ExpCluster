@@ -34,7 +34,7 @@ export const plugin: lib.PluginDeclaration = {
 		{
 			name: "exp_player_statistics.no_build_score",
 			title: "No build score",
-			description: "Leave these players out of the build score. Admins always are.",
+			description: "Exempt players whose Clusterio roles grant this permission or core.admin from build score reports. Discord roles and Factorio admin status alone do not qualify.",
 		},
 	],
 
