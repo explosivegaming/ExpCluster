@@ -1,11 +1,12 @@
 import t from "tap";
 import * as lib from "@clusterio/lib";
+import { plugin as playerStatistics } from "@expcluster/player-statistics";
 import { seedRoles, seedGroups, flattenSeedPermissions } from "../dist/node/seed.js";
 
 import { plugin } from "../dist/node/index.js";
 
-// Registering the plugin defines the permissions the seed grants
-lib.registerPluginPermissions([plugin]);
+// The seed grants permissions from both plugins.
+lib.registerPluginPermissions([plugin, playerStatistics]);
 
 t.test("seedRoles[] grant only defined permissions", t2 => {
 	for (const role of seedRoles) {

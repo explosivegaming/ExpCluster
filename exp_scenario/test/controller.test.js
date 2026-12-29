@@ -1,6 +1,7 @@
 import t from "tap";
 import path from "node:path";
 import * as lib from "@clusterio/lib";
+import { plugin as playerStatistics } from "@expcluster/player-statistics";
 import { Controller } from "@clusterio/controller";
 import entrypoint from "../dist/node/controller.js";
 import * as messages from "../dist/node/messages.js";
@@ -14,8 +15,8 @@ import { GroupRecord, GroupPermissions, RoleMappingRecord } from "@expcluster/pe
 
 import { plugin } from "../dist/node/index.js";
 
-// Registering the plugin defines the permissions the seed grants
-lib.registerPluginPermissions([plugin]);
+// The seed grants permissions from both plugins.
+lib.registerPluginPermissions([plugin, playerStatistics]);
 
 // The controller validates message classes against the link registry
 for (const Message of [...plugin.messages, ...roles.plugin.messages, ...groups.plugin.messages]) {
@@ -98,6 +99,11 @@ t.test("controller plugin", t2 => {
 
 		await seed();
 		t3.strictSame(controller.roles.size, seedRoles.length, "every seed role exists");
+
+		const bypass = "exp_player_statistics.bypass.build_score";
+		t3.notOk(byName(controller.roles, "Regular").permissions.has(bypass), "Regular sessions are still reported");
+		t3.ok(byName(controller.roles, "Member").permissions.has(bypass), "Members are exempt");
+		t3.ok(byName(controller.roles, "Veteran").permissions.has(bypass), "Veterans inherit the exemption");
 
 		const moderator = byName(controller.roles, "Moderator");
 		t3.ok(moderator.permissions.has("exp_scenario.command.jail"), "parent permissions are flattened in");

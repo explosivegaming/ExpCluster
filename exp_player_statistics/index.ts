@@ -4,7 +4,7 @@ import * as messages from "./messages.js";
 declare module "@clusterio/lib" {
 	export interface Permissions {
 		"exp_player_statistics.view": never;
-		"exp_player_statistics.no_build_score": never;
+		"exp_player_statistics.bypass.build_score": never;
 	}
 }
 
@@ -32,9 +32,9 @@ export const plugin: lib.PluginDeclaration = {
 			grantByDefault: true,
 		},
 		{
-			name: "exp_player_statistics.no_build_score",
-			title: "No build score",
-			description: "Exempt players whose Clusterio roles grant this permission or core.admin from build score reports. Discord roles and Factorio admin status alone do not qualify.",
+			name: "exp_player_statistics.bypass.build_score",
+			title: "Bypass build score reports",
+			description: "Skip build score reports for players with this Clusterio permission or core.admin. Discord roles and Factorio admin status alone do not qualify.",
 		},
 	],
 

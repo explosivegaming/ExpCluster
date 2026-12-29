@@ -1,4 +1,5 @@
 import type * as lib from "@clusterio/lib";
+import type {} from "@expcluster/player-statistics";
 import { RoleColor } from "@expcluster/roles";
 
 /**
@@ -230,6 +231,7 @@ export const seedRoles: SeedRole[] = [
 		color: new RoleColor(24, 172, 188),
 		parent: "Regular",
 		permissions: [
+			"exp_player_statistics.bypass.build_score",
 			"exp_scenario.bypass.deconstruction_log",
 			"exp_scenario.gui.task_list.add",
 			"exp_scenario.gui.task_list.edit",

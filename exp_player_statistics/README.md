@@ -41,7 +41,9 @@ Damage and kills from a car, spidertron or locomotive count for the driver, or t
 
 ## Build score
 
-When a player leaves an instance, Player Statistics offers Chat Relay their score for that session (`MachinesBuilt` minus `MachinesRemoved`) and how often they used a deconstruction planner. It skips sessions where all three counts are zero.
+When a player leaves an instance, Player Statistics subtracts machines removed from machines built during that session. It sends Chat Relay a report only if the score is zero or lower and the player built or removed a machine or used a deconstruction planner.
+
+For example, building two machines and removing three gives a score of -1. A session with one planner use and no builds or removals scores 0. Both sessions qualify. Building three machines and removing two gives +1 and stays quiet, even if the player used the planner. All activity still counts toward the player's statistics.
 
 Player Statistics works without Chat Relay. For Discord delivery, install a version of Chat Relay that supports [plugin events](https://github.com/PHIDIAS0303/chat_relay/blob/main/docs/plugin-notifications.md) through `chatRelay.events`. Chat Relay 2.2.x and earlier ignore this event.
 
@@ -55,7 +57,9 @@ A low score is a hint, not proof. An entity that a player marks for deconstructi
 
 `exp_player_statistics.view` is granted by default. It allows viewing the statistics of every player and subscribing to their updates.
 
-Players are exempt from build score reports if their **Clusterio roles** grant `exp_player_statistics.no_build_score` or `core.admin`. Discord roles and Factorio admin status alone do not grant this exemption.
+Players are exempt from build score reports if their **Clusterio roles** grant `exp_player_statistics.bypass.build_score` or `core.admin`. Discord roles and Factorio admin status alone do not grant this exemption.
+
+ExpCluster assigns the bypass to **Member** and roles that inherit from Member when seeding roles. **Regular** and **Guest** remain eligible for reports. On an existing cluster, grant the permission to each trusted Clusterio role. Changing Member alone does not update roles that were already seeded.
 
 ## Web
 

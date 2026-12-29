@@ -78,7 +78,9 @@ It creates 13 roles, Senior Administrator down to Regular plus Jail. The control
 
 It creates the permission groups Admin, Trusted, Standard, Guest and Restricted, and maps each role to one of them, higher roles getting a higher mapping priority.
 
-It can be run again. Roles that already exist by name keep their permissions and gain the seeded ones. Groups that already exist by name are reset to the seeded input actions.
+The seed grants `exp_player_statistics.bypass.build_score` to Member and roles that inherit from Member. On an existing cluster, you can grant the bypass directly to each trusted Clusterio role without resetting any permission groups.
+
+Running the seed again adds the seeded permissions to existing roles with matching names and preserves their other permissions. It resets existing groups with matching names to the seeded input actions.
 
 ## Player settings
 
