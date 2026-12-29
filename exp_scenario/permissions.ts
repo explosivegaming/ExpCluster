@@ -1,7 +1,8 @@
 import type * as lib from "@clusterio/lib";
 
 /**
- * Permissions checked by the scenario in game through exp_roles.
+ * Scenario permissions. Player Statistics checks the build score bypass on the
+ * controller. The remaining checks run in game through exp_roles.
  *
  * Commands are checked as `exp_scenario.command.<name>` with hyphens replaced by
  * underscores, see module/commands/_authorities.lua. Everything else is checked
@@ -10,6 +11,7 @@ import type * as lib from "@clusterio/lib";
 type Definition<Name extends string = string> = readonly [name: Name, title: string, description: string, grantByDefault?: boolean];
 
 const definitions = [
+	["exp_scenario.bypass.build_score", "Bypass build score reports", "Skip build score reports for players with this Clusterio permission."],
 	["exp_scenario.bypass.deconstruction_log", "Deconstruction log bypass", "Be excluded from the deconstruction log."],
 	["exp_scenario.bypass.entity_protection", "Bypass entity protection", "Remove entities that the protection filter would block."],
 	["exp_scenario.bypass.nuke_protection", "Bypass nuke protection", "Use nukes without the nuke protection restrictions."],

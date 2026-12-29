@@ -1,7 +1,8 @@
 import t from "tap";
 import path from "node:path";
 import * as lib from "@clusterio/lib";
-import { plugin as playerStatistics } from "@expcluster/player-statistics";
+import { registerBuildScore } from "@expcluster/player-statistics/dist/node/build_score.js";
+import { SessionEndedEvent } from "@expcluster/player-statistics/dist/node/messages.js";
 import { Controller } from "@clusterio/controller";
 import entrypoint from "../dist/node/controller.js";
 import * as messages from "../dist/node/messages.js";
@@ -15,11 +16,11 @@ import { GroupRecord, GroupPermissions, RoleMappingRecord } from "@expcluster/pe
 
 import { plugin } from "../dist/node/index.js";
 
-// The seed grants permissions from both plugins.
-lib.registerPluginPermissions([plugin, playerStatistics]);
+// Registering the plugin defines the permissions the seed grants
+lib.registerPluginPermissions([plugin]);
 
 // The controller validates message classes against the link registry
-for (const Message of [...plugin.messages, ...roles.plugin.messages, ...groups.plugin.messages]) {
+for (const Message of [...plugin.messages, ...roles.plugin.messages, ...groups.plugin.messages, SessionEndedEvent]) {
 	lib.Link.register(Message);
 }
 
@@ -63,7 +64,7 @@ async function startPlugin(t2, { withPlugins = true, databaseDirectory = t2.test
 		shutdown: () => controller.hooks.shutdown.invoke(),
 		save: () => controller.hooks.save.invoke(),
 		/** Call the handler of a message as it would be called for a request or event */
-		send: message => handlers.get(message.constructor)(message),
+		send: (message, src) => handlers.get(message.constructor)(message, src),
 	};
 }
 
@@ -100,17 +101,33 @@ t.test("controller plugin", t2 => {
 		await seed();
 		t3.strictSame(controller.roles.size, seedRoles.length, "every seed role exists");
 
-		const bypass = "exp_player_statistics.bypass.build_score";
-		t3.notOk(byName(controller.roles, "Regular").permissions.has(bypass), "Regular sessions are still reported");
-		t3.ok(byName(controller.roles, "Member").permissions.has(bypass), "Members are exempt");
-		t3.ok(byName(controller.roles, "Veteran").permissions.has(bypass), "Veterans inherit the exemption");
-
 		const moderator = byName(controller.roles, "Moderator");
 		t3.ok(moderator.permissions.has("exp_scenario.command.jail"), "parent permissions are flattened in");
 		t3.strictSame(rolesPlugin.roleMeta.get(moderator.id).shortHand, "Mod", "the role properties match the seed");
 
 		await seed();
 		t3.strictSame(controller.roles.size, seedRoles.length, "seeding again reuses the roles");
+	});
+
+	t2.test("Player Statistics honours the Scenario build score bypass on seeded roles", async t3 => {
+		const { controller, seed, send } = await startPlugin(t3);
+		await seed();
+		const bypass = "exp_scenario.bypass.build_score";
+		t3.equal(lib.permissions.get(bypass)?.grantByDefault, false, "only assigned roles bypass reports");
+		controller.roles.set(new lib.Role(100, "Trusted", "", new Set([bypass])));
+		const src = lib.Address.fromShorthand({ instanceId: 1 });
+		controller.instances.get = id => ({ id });
+		const announced = [];
+		const { events } = registerBuildScore(controller);
+		const stop = events.build_score.subscribe((instance, report) => announced.push(report.player));
+		for (const role of ["Player", "Regular", "Member", "Veteran", "Cluster Admin", "Trusted"]) {
+			const user = controller.users.getOrCreateUser(role);
+			user.roleIds = new Set([byName(controller.roles, role).id]);
+			controller.users.records.set(user);
+			await send(new SessionEndedEvent(role, { MachinesRemoved: 1 }), src);
+		}
+		stop();
+		t3.strictSame(announced, ["Player", "Regular"], "only the default player and Regular are reported");
 	});
 
 	t2.test("SeedRequest creates the groups and resets them by name", async t3 => {

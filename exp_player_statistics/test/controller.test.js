@@ -140,8 +140,7 @@ t.test("controller plugin", t2 => {
 
 t.test("permissions", async t2 => {
 	const names = pluginDeclaration.permissions.map(permission => permission.name);
-	t2.strictSame(names, ["exp_player_statistics.view", "exp_player_statistics.bypass.build_score"]);
-	t2.equal(lib.permissions.get("exp_player_statistics.bypass.build_score").grantByDefault, false);
+	t2.strictSame(names, ["exp_player_statistics.view"]);
 	for (const Message of [
 		messages.StatisticsGetRequest, messages.StatisticsListRequest, messages.PlayerStatisticsUpdatedEvent,
 	]) {
@@ -192,19 +191,23 @@ t.test("build score", t2 => {
 		]);
 	});
 
-	t2.test("skips positive scores even with planner use and keeps the statistics", async t3 => {
+	t2.test("reports positive scores with or without planner use and keeps the statistics", async t3 => {
 		const { announced, leave, update, stored } = await startBuildScore(t3);
 		const stats = { MachinesBuilt: 3, MachinesRemoved: 2, DeconstructionPlannerUsed: 1 };
 		await update(["alice", stats]);
 		await leave("alice", stats);
 		await leave("bob", { MachinesBuilt: 1 });
-		t3.strictSame(announced, []);
+		t3.strictSame(announced, [
+			{ player: "alice", built: 3, removed: 2, planner: 1, score: 1 },
+			{ player: "bob", built: 1, removed: 0, planner: 0, score: 1 },
+		]);
 		t3.strictSame(await stored("alice"), stats);
 	});
 
 	t2.test("is left out when there is nothing to report", async t3 => {
 		const { announced, leave, stop } = await startBuildScore(t3);
 		await leave("alice", {});
+		await leave("alice", { MachinesBuilt: 0, MachinesRemoved: 0, DeconstructionPlannerUsed: 0 });
 		await leave("alice", { Kills: 3 });
 		await leave("alice", { MachinesRemoved: 1 }, 2);
 		stop();
@@ -212,10 +215,10 @@ t.test("build score", t2 => {
 		t3.strictSame(announced, []);
 	});
 
-	t2.test("skips Clusterio admins and users with the build score bypass", async t3 => {
+	t2.test("without Scenario only Clusterio admins are exempt", async t3 => {
 		const { controller, announced, leave } = await startBuildScore(t3);
 		for (const [id, name, permission] of [
-			[5, "alice", "exp_player_statistics.bypass.build_score"],
+			[5, "alice", "exp_scenario.bypass.build_score"],
 			[6, "bob", "exp_player_statistics.view"],
 			[7, "admin", "core.admin"],
 		]) {
@@ -227,7 +230,8 @@ t.test("build score", t2 => {
 		for (const name of ["alice", "bob", "admin", "carol"]) {
 			await leave(name, { MachinesRemoved: 1 });
 		}
-		t3.strictSame(announced.map(({ player }) => player), ["bob", "carol"], "admins have every permission, carol has no user");
+		t3.strictSame(announced.map(({ player }) => player), ["alice", "bob", "carol"],
+			"an unregistered bypass, view access and a missing user do not exempt a player");
 	});
 
 	t2.test("has every value that its message uses", async t3 => {
@@ -235,7 +239,7 @@ t.test("build score", t2 => {
 		const values = [...template.matchAll(/\{(\w+)\}/g)].map(match => match[1]);
 		t3.strictSame(values.filter(value => !(value in example) && !(value in variables)), []);
 		t3.ok(values.length);
-		t3.ok(variables.score(example) <= 0, "the preview shows a reportable score");
+		t3.equal(variables.score(example), example.built - example.removed, "the preview uses the session score");
 	});
 
 	t2.test("needs nobody to listen", async t3 => {

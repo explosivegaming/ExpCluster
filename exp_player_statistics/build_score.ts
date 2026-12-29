@@ -18,7 +18,9 @@ function isExempt(controller: Controller, player: string) {
 		return false;
 	}
 	try {
-		user.checkPermission("exp_player_statistics.bypass.build_score");
+		// Scenario registers the bypass. Player Statistics can also run without it.
+		const bypass = "exp_scenario.bypass.build_score";
+		user.checkPermission(lib.permissions.has(bypass) ? bypass as lib.PermissionName : "core.admin");
 		return true;
 	} catch (err) {
 		if (err instanceof lib.PermissionError) {
@@ -34,7 +36,7 @@ export function registerBuildScore(controller: Controller) {
 
 	controller.handle(messages.SessionEndedEvent, async ({ name, stats }: messages.SessionEndedEvent, src: lib.Address) => {
 		const { MachinesBuilt: built = 0, MachinesRemoved: removed = 0, DeconstructionPlannerUsed: planner = 0 } = stats;
-		if (!send || built > removed || !(built || removed || planner)) {
+		if (!send || !(built || removed || planner)) {
 			return;
 		}
 		const instance = controller.instances.get(src.id);
@@ -57,8 +59,8 @@ export function registerBuildScore(controller: Controller) {
 				variables: {
 					score: ({ built, removed }: BuildScore) => built - removed,
 				},
-				description: "Report active sessions with a build score of zero or less when a player leaves.",
-				example: { player: "Ada", built: 2, removed: 3, planner: 1 },
+				description: "Report machines built, machines removed and deconstruction planner uses when a player leaves.",
+				example: { player: "Ada", built: 3, removed: 2, planner: 1 },
 				defaults: { enabled: true, channel: "maintenance" },
 			},
 		},
