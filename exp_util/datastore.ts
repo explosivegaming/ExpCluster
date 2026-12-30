@@ -20,7 +20,9 @@ export function jsonIdProvider<V extends lib.SubscribableValue, J>(options: Opti
 	// stores its argument. Neither does I/O until load or save.
 	let readsOptions = false;
 	const provider = new Provider({
-		...options,
+		logger: options.logger,
+		fromJson: options.fromJson,
+		migrations: options.migrations,
 		get filePath() {
 			readsOptions = true;
 			return options.filePath;
