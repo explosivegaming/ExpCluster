@@ -27,6 +27,7 @@ jobs:
     steps:
       - name: Resolve Clusterio ref
         id: clusterio_ref
+        working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
