@@ -11,7 +11,8 @@
 	"type": "module",
 	"main": "dist/node/index.js",
 	"scripts": {
-		"prepare": "tsc --build && vite build"
+		"prepare": "tsc --build && vite build",
+		"test": "node --test test/*.test.js"
 	},
 	"engines": {
 		"node": ">=22"

@@ -1,9 +1,12 @@
 import t from "tap";
 import * as lib from "@clusterio/lib";
 import { Controller } from "@clusterio/controller";
+import { createController, silenceLegacyLogger } from "../../test/controller.js";
 import entrypoint, { ControllerPlugin } from "../dist/node/controller.js";
 import * as messages from "../dist/node/messages.js";
 import { plugin as pluginDeclaration } from "../dist/node/index.js";
+
+silenceLegacyLogger(t, lib.logger);
 
 for (const Message of pluginDeclaration.messages) {
 	lib.Link.register(Message);
@@ -26,7 +29,7 @@ async function startPlugin(t2, { config = {} } = {}) {
 		"controller.auth_secret": Buffer.from("test secret").toString("base64"),
 		...config,
 	});
-	const controller = new Controller(logger, logger, [], controllerConfig);
+	const controller = createController(Controller, logger, controllerConfig);
 	for (const name of ["Player1", "Player2", "Player3", "Player4"]) {
 		controller.users.createUser(name);
 	}
@@ -51,7 +54,7 @@ async function link(plugin, session, playerName) {
 
 t.test("entrypoint", async t2 => {
 	const controllerConfig = new lib.ControllerConfig("controller", { "controller.database_directory": t2.testdir() });
-	const controller = new Controller(logger, logger, [], controllerConfig);
+	const controller = createController(Controller, logger, controllerConfig);
 	await entrypoint({ controller, logger, plugin: { name: "exp_discord_auth" }, metrics: undefined });
 	for (const hook of ["save", "shutdown"]) {
 		t2.ok([...controller.hooks[hook].attached].includes("exp_discord_auth"), `attached to ${hook}`);

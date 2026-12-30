@@ -8,12 +8,15 @@ env:
   # The packages use workspace:^ and catalog: versions, so they only resolve
   # inside a clusterio checkout with this repository under external_plugins
   CLUSTERIO_REPOSITORY: clusterio/clusterio
-  CLUSTERIO_REF: master
   # Node version to use for the tests. This is used by the setup-node action
   NODE_VERSION: lts/*
 
 jobs:
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        clusterio: [v2.1.2, master]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     defaults:
@@ -24,7 +27,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ${{ env.CLUSTERIO_REPOSITORY }}
-          ref: ${{ env.CLUSTERIO_REF }}
+          ref: ${{ matrix.clusterio }}
       - name: Checkout ExpCluster
         uses: actions/checkout@v4
         with:

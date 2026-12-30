@@ -1,9 +1,12 @@
 import t from "tap";
 import * as lib from "@clusterio/lib";
 import { Controller } from "@clusterio/controller";
+import { createController, silenceLegacyLogger } from "../../test/controller.js";
 import entrypoint from "../dist/node/controller.js";
 import * as messages from "../dist/node/messages.js";
 import { plugin as pluginDeclaration } from "../dist/node/index.js";
+
+silenceLegacyLogger(t, lib.logger);
 
 // The controller validates message classes against the link registry
 for (const Message of pluginDeclaration.messages) {
@@ -19,7 +22,7 @@ async function startPlugin(t2, databaseDirectory = t2.testdir()) {
 	const controllerConfig = new lib.ControllerConfig("controller", {
 		"controller.database_directory": databaseDirectory,
 	});
-	const controller = new Controller(logger, logger, [], controllerConfig);
+	const controller = createController(Controller, logger, controllerConfig);
 
 	const state = { broadcasts: [] };
 	controller.subscriptions.broadcast = event => {

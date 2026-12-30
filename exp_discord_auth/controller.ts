@@ -1,6 +1,7 @@
 import type { Controller, ControllerPluginContext } from "@clusterio/controller";
 import type { NextFunction, Request, Response } from "express";
 import * as lib from "@clusterio/lib";
+import { jsonIdProvider } from "@expcluster/lib_util/dist/node/datastore.js";
 import * as messages from "./messages.js";
 import * as crypto from "node:crypto";
 import * as path from "node:path";
@@ -106,7 +107,7 @@ export class ControllerPlugin {
 		const controller = context.controller;
 		const databaseDirectory = controller.config.get("controller.database_directory");
 
-		const accounts = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+		const accounts = await lib.SubscribableDatastore.fromProvider(jsonIdProvider({
 			logger: context.logger,
 			filePath: path.join(databaseDirectory, "exp_discord_auth", "accounts.json"),
 			fromJson: messages.DiscordAccountRecord.fromJSON.bind(messages.DiscordAccountRecord),

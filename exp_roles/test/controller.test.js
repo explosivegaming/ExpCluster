@@ -3,8 +3,11 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import * as lib from "@clusterio/lib";
 import { Controller } from "@clusterio/controller";
+import { createController, silenceLegacyLogger } from "../../test/controller.js";
 import entrypoint, { ControllerPlugin } from "../dist/node/controller.js";
 import * as messages from "../dist/node/messages.js";
+
+silenceLegacyLogger(t, lib.logger);
 
 // The controller validates message classes against the link registry
 lib.Link.register(messages.RoleUpdatedEvent);
@@ -22,7 +25,7 @@ async function startPlugin(t2, { roles = [] } = {}) {
 		"controller.database_directory": t2.testdir(),
 		"controller.default_role_id": lib.Role.DefaultPlayerRoleId,
 	});
-	const controller = new Controller(logger, logger, [], controllerConfig);
+	const controller = createController(Controller, logger, controllerConfig);
 	for (const role of roles) {
 		controller.roles.set(role);
 	}
@@ -48,7 +51,7 @@ const role = (id, name, permissions = []) => new lib.Role(id, name, "", new Set(
 
 t.test("entrypoint", async t2 => {
 	const controllerConfig = new lib.ControllerConfig("controller", { "controller.database_directory": t2.testdir() });
-	const controller = new Controller(logger, logger, [], controllerConfig);
+	const controller = createController(Controller, logger, controllerConfig);
 	await entrypoint({ controller, logger, plugin: { name: "exp_roles" }, metrics: undefined });
 	for (const hook of ["save", "shutdown", "controllerConfigFieldChanged", "playerEvent"]) {
 		t2.ok([...controller.hooks[hook].attached].includes("exp_roles"), `attached to ${hook}`);

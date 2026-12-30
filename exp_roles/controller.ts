@@ -1,5 +1,6 @@
 import type { Controller, ControllerPluginContext, InstanceRecord } from "@clusterio/controller";
 import * as lib from "@clusterio/lib";
+import { jsonIdProvider } from "@expcluster/lib_util/dist/node/datastore.js";
 import * as messages from "./messages.js";
 import * as path from "node:path";
 
@@ -22,7 +23,7 @@ export class ControllerPlugin {
 		const controller = context.controller;
 		const databaseDirectory = controller.config.get("controller.database_directory");
 
-		const roleMeta = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+		const roleMeta = await lib.SubscribableDatastore.fromProvider(jsonIdProvider({
 			logger: context.logger,
 			filePath: path.join(databaseDirectory, "exp_roles", "role_meta.json"),
 			fromJson: messages.RoleMetaRecord.fromJSON.bind(messages.RoleMetaRecord),

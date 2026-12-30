@@ -1,5 +1,6 @@
 import type { ControllerPluginContext, InstanceRecord } from "@clusterio/controller";
 import * as lib from "@clusterio/lib";
+import { jsonIdProvider } from "@expcluster/lib_util/dist/node/datastore.js";
 import * as messages from "./messages.js";
 import * as path from "node:path";
 
@@ -11,13 +12,13 @@ function migrateReports(rawJson: unknown[]) {
 export default async function (context: ControllerPluginContext) {
 	const { controller, logger, plugin } = context;
 	const databaseDirectory = controller.config.get("controller.database_directory");
-	const reports = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+	const reports = await lib.SubscribableDatastore.fromProvider(jsonIdProvider({
 		logger,
 		filePath: path.join(databaseDirectory, "exp_reports", "reports.json"),
 		fromJson: messages.ReportRecord.fromJSON.bind(messages.ReportRecord),
 		migrations: migrateReports,
 	}));
-	const watchList = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+	const watchList = await lib.SubscribableDatastore.fromProvider(jsonIdProvider({
 		logger,
 		filePath: path.join(databaseDirectory, "exp_reports", "watch_list.json"),
 		fromJson: messages.WatchListRecord.fromJSON.bind(messages.WatchListRecord),

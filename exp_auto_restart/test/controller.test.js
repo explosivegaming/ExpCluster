@@ -1,6 +1,7 @@
 import t from "tap";
 import * as lib from "@clusterio/lib";
 import { Controller, HostRecord, InstanceRecord } from "@clusterio/controller";
+import { createController } from "../../test/controller.js";
 import entrypoint, { AutoRestart, PENDING_TIMEOUT_MS } from "../dist/node/controller.js";
 import { plugin as pluginDeclaration } from "../dist/node/index.js";
 
@@ -21,7 +22,7 @@ async function startPlugin(t2, { config = {}, canRestart = false } = {}) {
 		"controller.database_directory": t2.testdir(),
 		...config,
 	});
-	const controller = new Controller(logger, logger, [], controllerConfig, canRestart);
+	const controller = createController(Controller, logger, controllerConfig, canRestart);
 
 	// Record what would be sent to hosts and instances instead of sending it
 	const sent = [];
@@ -65,7 +66,7 @@ const startsSent = sent => sent.filter(({ message }) => message instanceof lib.I
 t.test("entrypoint", async t2 => {
 	const logger = { child: () => logger, info: () => {}, warn: () => {}, error: () => {}, verbose: () => {} };
 	const controllerConfig = new lib.ControllerConfig("controller", { "controller.database_directory": t2.testdir() });
-	const controller = new Controller(logger, logger, [], controllerConfig);
+	const controller = createController(Controller, logger, controllerConfig);
 	await entrypoint({ controller, logger, plugin: pluginDeclaration, metrics: undefined });
 	for (const hook of ["shutdown", "playerEvent", "instanceStatusChanged", "hostConnectionEvent"]) {
 		t2.ok([...controller.hooks[hook].attached].includes("exp_auto_restart"), `attached to ${hook}`);

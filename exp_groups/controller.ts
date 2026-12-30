@@ -1,5 +1,6 @@
 import type { Controller, ControllerPluginContext } from "@clusterio/controller";
 import * as lib from "@clusterio/lib";
+import { jsonIdProvider } from "@expcluster/lib_util/dist/node/datastore.js";
 import * as messages from "./messages.js";
 import * as path from "node:path";
 
@@ -26,19 +27,19 @@ export class ControllerPlugin {
         const controller = context.controller;
         const databaseDirectory = controller.config.get("controller.database_directory");
 
-        const groups = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+        const groups = await lib.SubscribableDatastore.fromProvider(jsonIdProvider({
             logger: context.logger,
             filePath: path.join(databaseDirectory, "exp_groups", "groups.json"),
             fromJson: messages.GroupRecord.fromJSON.bind(messages.GroupRecord),
         }));
 
-        const roleMappings = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+        const roleMappings = await lib.SubscribableDatastore.fromProvider(jsonIdProvider({
             logger: context.logger,
             filePath: path.join(databaseDirectory, "exp_groups", "role_mappings.json"),
             fromJson: messages.RoleMappingRecord.fromJSON.bind(messages.RoleMappingRecord),
         }));
 
-        const manualAssignments = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+        const manualAssignments = await lib.SubscribableDatastore.fromProvider(jsonIdProvider({
             logger: context.logger,
             filePath: path.join(databaseDirectory, "exp_groups", "assignments.json"),
             fromJson: messages.AssignmentRecord.fromJSON.bind(messages.AssignmentRecord),

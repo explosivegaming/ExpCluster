@@ -1,4 +1,5 @@
 import * as lib from "@clusterio/lib";
+import { jsonIdProvider } from "@expcluster/lib_util/dist/node/datastore.js";
 import * as path from "node:path";
 import type { ControllerPluginContext } from "@clusterio/controller";
 import { RoleMetaRecord } from "@expcluster/roles";
@@ -12,12 +13,12 @@ import { SeedRole, SeedGroup, seedRoles, seedGroups, flattenSeedPermissions } fr
 export default async function (context: ControllerPluginContext) {
 	const { controller, logger, plugin } = context;
 	const databaseDirectory = controller.config.get("controller.database_directory");
-	const featureStore = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+	const featureStore = await lib.SubscribableDatastore.fromProvider(jsonIdProvider({
 		logger,
 		filePath: path.join(databaseDirectory, "exp_scenario", "features.json"),
 		fromJson: messages.FeatureRecord.fromJSON.bind(messages.FeatureRecord),
 	}));
-	const playerStore = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+	const playerStore = await lib.SubscribableDatastore.fromProvider(jsonIdProvider({
 		logger,
 		filePath: path.join(databaseDirectory, "exp_scenario", "players.json"),
 		fromJson: messages.PlayerRecord.fromJSON.bind(messages.PlayerRecord),

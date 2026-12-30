@@ -1,5 +1,6 @@
 import type { Controller, ControllerPluginContext } from "@clusterio/controller";
 import * as lib from "@clusterio/lib";
+import { jsonIdProvider } from "@expcluster/lib_util/dist/node/datastore.js";
 import * as path from "node:path";
 import type { ControllerPlugin as DiscordAuth } from "@expcluster/discord-auth/dist/node/controller.js";
 import * as messages from "./messages.js";
@@ -37,7 +38,7 @@ export class ControllerPlugin {
 		const controller = context.controller;
 		const databaseDirectory = controller.config.get("controller.database_directory");
 
-		const mappings = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+		const mappings = await lib.SubscribableDatastore.fromProvider(jsonIdProvider({
 			logger: context.logger,
 			filePath: path.join(databaseDirectory, "exp_discord_sync", "role_mappings.json"),
 			fromJson: messages.RoleMappingRecord.fromJSON.bind(messages.RoleMappingRecord),
