@@ -6,6 +6,12 @@ export type IpcStatisticsUpdate = {
 	players: { name: string, stats: Record<string, number> }[],
 };
 
+/** Sent by the lua side when a player leaves, with what they gained since they joined. */
+export type IpcSessionEnded = {
+	name: string,
+	stats: Record<string, number>,
+};
+
 /**
  * Forwards the statistics gained in game to the controller, and hands the
  * totals of a player to lua when they join, see module/control.lua.
@@ -31,6 +37,10 @@ export default async function (context: InstancePluginContext) {
 		instance.sendTo("controller", new messages.StatisticsUpdateEvent(
 			event.players.map(player => new messages.StatisticsDelta(player.name, player.stats)),
 		));
+	});
+
+	instance.server.handle("exp_player_statistics:session", async (event: IpcSessionEnded) => {
+		instance.sendTo("controller", new messages.SessionEndedEvent(event.name, event.stats));
 	});
 
 	instance.hooks.playerEvent.attach(plugin.name, async event => {

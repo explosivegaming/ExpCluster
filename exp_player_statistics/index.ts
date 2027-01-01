@@ -17,6 +17,7 @@ export const plugin: lib.PluginDeclaration = {
 
 	messages: [
 		messages.StatisticsUpdateEvent,
+		messages.SessionEndedEvent,
 		messages.PlayerStatisticsUpdatedEvent,
 		messages.StatisticsGetRequest,
 		messages.StatisticsListRequest,

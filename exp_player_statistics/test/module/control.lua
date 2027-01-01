@@ -1,5 +1,19 @@
 local Suite = ... --- @type Suite<ExpPlayerStatistics.TestEnv>
 
+Suite.test("old saves gain session storage and loading preserves the current session", function(env)
+    local Stats = env.Statistics
+    local alice = env.add_player{ name = "alice" }
+    env.start_server({ {}, { alice = { MachinesBuilt = 20 } } })
+    Stats.start_session(alice.name)
+    Stats.increment(alice, "MachinesBuilt", 3)
+    env.load_save()
+    Suite.eq(Stats.get(alice, "MachinesBuilt"), 23, "keeps the previous totals")
+    Stats.end_session(alice.name)
+    Suite.eq(env.sent, {
+        { channel = "exp_player_statistics:session", data = { name = "alice", stats = { MachinesBuilt = 3 } } },
+    }, "keeps only this session's builds in the report")
+end)
+
 Suite.test("increment() adds to the unsent statistics", function(env)
     local Stats = env.Statistics
     local alice = env.add_player{ name = "alice" }

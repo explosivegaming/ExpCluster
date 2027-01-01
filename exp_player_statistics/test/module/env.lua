@@ -28,6 +28,8 @@ local event_names = {
 --- @field Statistics ExpPlayerStatistics A fresh copy of the statistics module
 --- @field handlers { events: table<number, fun(event: table)>, on_nth_tick: table<number, fun()> } From events.lua
 --- @field force fun(name: string): table A force stub with the online players added to it
+--- @field start_server fun(saved?: table) Initialise the stored tables when the server starts
+--- @field load_save fun() Restore references without restarting the server
 --- @field raise fun(name: string, event: table) Call the handler of an event by its name
 --- @field add_player fun(params: ExpPlayerStatistics.TestPlayerParams): ExpPlayerStatistics.TestPlayer
 
@@ -54,7 +56,16 @@ return Framework.suite(function(env)
             end,
         },
         ["modules/exp_util/storage"] = {
-            register = function() end,
+            register = function(tbl, callback, on_init)
+                env.load_save = function()
+                    callback(tbl)
+                end
+                env.start_server = function(saved)
+                    tbl = saved or tbl
+                    on_init(tbl)
+                    env.load_save()
+                end
+            end,
         },
         ["util"] = {
             format_number = function(value) return tostring(value) end,

@@ -1,5 +1,6 @@
 import type { ControllerPluginContext } from "@clusterio/controller";
 import * as lib from "@clusterio/lib";
+import { registerBuildScore } from "./build_score.js";
 import * as messages from "./messages.js";
 import * as path from "node:path";
 
@@ -60,4 +61,6 @@ export default async function (context: ControllerPluginContext) {
 	controller.hooks.shutdown.attach(plugin.name, async () => {
 		await players.save();
 	});
+
+	return { chatRelay: registerBuildScore(controller) };
 }

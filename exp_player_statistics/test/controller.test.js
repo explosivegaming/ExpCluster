@@ -10,6 +10,8 @@ for (const Message of pluginDeclaration.messages) {
 	lib.Link.register(Message);
 }
 
+lib.registerPluginPermissions([pluginDeclaration]);
+
 const logger = { child: () => logger, info: () => {}, warn: () => {}, error: () => {}, verbose: () => {} };
 
 const fromInstance = lib.Address.fromShorthand({ instanceId: 1 });
@@ -38,10 +40,12 @@ async function startPlugin(t2, databaseDirectory = t2.testdir()) {
 		subscriptionHandle(Class, handler);
 	};
 
-	await entrypoint({ plugin: { name: "exp_player_statistics" }, controller, logger });
+	const { chatRelay } = await entrypoint({ plugin: { name: "exp_player_statistics" }, controller, logger });
 	const delta = (name, stats) => new messages.StatisticsDelta(name, stats);
 	return {
 		controller,
+		handlers,
+		chatRelay,
 		state,
 		update: (...deltas) => handlers.get(messages.StatisticsUpdateEvent)(
 			new messages.StatisticsUpdateEvent(deltas.map(([name, stats]) => delta(name, stats))), fromInstance,
@@ -151,4 +155,97 @@ t.test("messages round trip through json", async t2 => {
 	t2.strictSame(messages.PlayerStatistics.fromJSON(JSON.parse(JSON.stringify(record))), record);
 	const event = new messages.StatisticsUpdateEvent([new messages.StatisticsDelta("bob", { Deaths: 2 })]);
 	t2.strictSame(messages.StatisticsUpdateEvent.fromJSON(JSON.parse(JSON.stringify(event))), event);
+	const session = new messages.SessionEndedEvent("bob", { MachinesBuilt: 2 });
+	t2.strictSame(messages.SessionEndedEvent.fromJSON(JSON.parse(JSON.stringify(session))), session);
+});
+
+/** Subscribe to the build score as Chat Relay does, and collect what is announced for each session. */
+async function startBuildScore(t2) {
+	const { controller, chatRelay, handlers, update, stored } = await startPlugin(t2);
+	const instance = { id: 1 };
+	controller.instances.get = id => (id === 1 ? instance : undefined);
+	const { subscribe, variables } = chatRelay.events.build_score;
+	const announced = [];
+	const stop = subscribe((from, score) => {
+		t2.equal(from, instance, "with the record of the instance");
+		announced.push({ ...score, score: variables.score(score) });
+	});
+	return {
+		controller, announced, stop, update, stored,
+		leave: (name, stats, id = 1) => handlers.get(messages.SessionEndedEvent)(
+			new messages.SessionEndedEvent(name, stats), lib.Address.fromShorthand({ instanceId: id }),
+		),
+	};
+}
+
+t.test("build score", t2 => {
+	t2.test("reports active sessions with a negative or zero score", async t3 => {
+		const { announced, leave } = await startBuildScore(t3);
+		await leave("alice", { MachinesBuilt: 3, MachinesRemoved: 872, DeconstructionPlannerUsed: 2, Kills: 1 });
+		await leave("bob", { MachinesBuilt: 1, MachinesRemoved: 1 });
+		await leave("carol", { DeconstructionPlannerUsed: 1 });
+		t3.strictSame(announced, [
+			{ player: "alice", built: 3, removed: 872, planner: 2, score: -869 },
+			{ player: "bob", built: 1, removed: 1, planner: 0, score: 0 },
+			{ player: "carol", built: 0, removed: 0, planner: 1, score: 0 },
+		]);
+	});
+
+	t2.test("reports positive scores with or without planner use and keeps the statistics", async t3 => {
+		const { announced, leave, update, stored } = await startBuildScore(t3);
+		const stats = { MachinesBuilt: 3, MachinesRemoved: 2, DeconstructionPlannerUsed: 1 };
+		await update(["alice", stats]);
+		await leave("alice", stats);
+		await leave("bob", { MachinesBuilt: 1 });
+		t3.strictSame(announced, [
+			{ player: "alice", built: 3, removed: 2, planner: 1, score: 1 },
+			{ player: "bob", built: 1, removed: 0, planner: 0, score: 1 },
+		]);
+		t3.strictSame(await stored("alice"), stats);
+	});
+
+	t2.test("is left out when there is nothing to report", async t3 => {
+		const { announced, leave, stop } = await startBuildScore(t3);
+		await leave("alice", {});
+		await leave("alice", { MachinesBuilt: 0, MachinesRemoved: 0, DeconstructionPlannerUsed: 0 });
+		await leave("alice", { Kills: 3 });
+		await leave("alice", { MachinesRemoved: 1 }, 2);
+		stop();
+		await leave("alice", { MachinesRemoved: 1 });
+		t3.strictSame(announced, []);
+	});
+
+	t2.test("without Scenario only Clusterio admins are exempt", async t3 => {
+		const { controller, announced, leave } = await startBuildScore(t3);
+		for (const [id, name, permission] of [
+			[5, "alice", "exp_scenario.bypass.build_score"],
+			[6, "bob", "exp_player_statistics.view"],
+			[7, "admin", "core.admin"],
+		]) {
+			controller.roles.set(new lib.Role(id, name, "", new Set([permission])));
+			const user = controller.users.getOrCreateUser(name);
+			user.roleIds = new Set([id]);
+			controller.users.records.set(user);
+		}
+		for (const name of ["alice", "bob", "admin", "carol"]) {
+			await leave(name, { MachinesRemoved: 1 });
+		}
+		t3.strictSame(announced.map(({ player }) => player), ["alice", "bob", "carol"],
+			"an unregistered bypass, view access and a missing user do not exempt a player");
+	});
+
+	t2.test("has every value that its message uses", async t3 => {
+		const { template, example, variables } = (await startPlugin(t3)).chatRelay.events.build_score;
+		const values = [...template.matchAll(/\{(\w+)\}/g)].map(match => match[1]);
+		t3.strictSame(values.filter(value => !(value in example) && !(value in variables)), []);
+		t3.ok(values.length);
+		t3.equal(variables.score(example), example.built - example.removed, "the preview uses the session score");
+	});
+
+	t2.test("needs nobody to listen", async t3 => {
+		const { handlers } = await startPlugin(t3);
+		await handlers.get(messages.SessionEndedEvent)(new messages.SessionEndedEvent("alice", { MachinesRemoved: 1 }), fromInstance);
+	});
+
+	t2.end();
 });

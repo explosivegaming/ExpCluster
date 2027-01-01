@@ -39,9 +39,27 @@ Times are in minutes.
 
 Damage and kills from a car, spidertron or locomotive count for the driver, or the passenger when there is no driver. The simple counters and the display order are in `module/config.lua`.
 
+## Build score
+
+When a player leaves an instance, Player Statistics reports how many machines they built and removed and how often they used a deconstruction planner during that session. If all three counts are zero, it skips the report.
+
+The score is machines built minus machines removed. Moderators can check negative scores first and still see positive ones, which can help spot excessive building. Building three machines and removing two scores +1. Building one machine and removing one scores 0. A planner use with no builds or removals also scores 0. All three sessions produce a report unless the player is exempt.
+
+Player Statistics works without Chat Relay. For Discord delivery, install a version of Chat Relay that supports [plugin events](https://github.com/PHIDIAS0303/chat_relay/blob/main/docs/plugin-notifications.md) through `chatRelay.events`. Chat Relay 2.2.x and earlier ignore this event.
+
+In **Chat Relay → Templates → Exp Player Statistics → Build score**, a Clusterio administrator can preview and edit the message. Its variables are `{player}`, `{built}`, `{removed}`, `{planner}` and `{score}`.
+
+By default, reports wait for **Separate maintenance channel** and a valid maintenance channel for the instance. Choose a channel with the intended Discord audience. In **Settings → Notifications**, check which other events use that channel and change the destination or disable any event as needed.
+
+A low score is a hint, not proof. An entity that a player marks for deconstruction and then mines counts as removed twice. Players who are online when the instance stops get no score.
+
 ## Permissions
 
 `exp_player_statistics.view` is granted by default. It allows viewing the statistics of every player and subscribing to their updates.
+
+Players with the Clusterio permission `core.admin` are always exempt from build score reports. With Scenario installed, you can also grant **Bypass build score reports** (`exp_scenario.bypass.build_score`) under **Roles → Exp Scenario / Bypass**. Discord roles and Factorio admin status alone do not grant this exemption. Exempt players still accumulate statistics.
+
+ExpCluster assigns the bypass to **Member** and roles that inherit from Member when seeding roles. **Regular** and **Guest** remain eligible for reports. On an existing cluster, grant the permission to each trusted Clusterio role. Changing Member alone does not update roles that were already seeded.
 
 ## Web
 

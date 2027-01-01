@@ -230,6 +230,7 @@ export const seedRoles: SeedRole[] = [
 		color: new RoleColor(24, 172, 188),
 		parent: "Regular",
 		permissions: [
+			"exp_scenario.bypass.build_score",
 			"exp_scenario.bypass.deconstruction_log",
 			"exp_scenario.gui.task_list.add",
 			"exp_scenario.gui.task_list.edit",

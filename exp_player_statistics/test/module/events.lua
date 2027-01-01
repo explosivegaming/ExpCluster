@@ -15,6 +15,45 @@ Suite.test("counters go up by one for online players", function(env)
     Suite.eq(Stats.get(bob, "ChatMessages"), 0, "offline players are skipped")
 end)
 
+Suite.test("session events require a player", function(env)
+    Suite.throws(function() env.raise("on_player_joined_game", { player_index = 1 }) end, "Missing player on join", "join")
+    Suite.throws(function() env.raise("on_player_left_game", { player_index = 1 }) end, "Missing player on leave", "leave")
+    Suite.empty(env.sent, "no report for a missing player")
+end)
+
+Suite.test("a player who leaves sends what they did since they joined", function(env)
+    local Stats = env.Statistics
+    local alice = env.add_player{ name = "alice" }
+    local function leave()
+        env.reset_log()
+        env.raise("on_player_left_game", { player_index = alice.index })
+        local sessions = {}
+        for _, message in ipairs(env.sent) do
+            if message.channel == "exp_player_statistics:session" then sessions[#sessions + 1] = message.data end
+        end
+        return sessions
+    end
+
+    Stats.increment(alice, "MachinesBuilt", 100)
+    Suite.empty(leave(), "nothing when the join was not seen")
+
+    env.raise("on_player_joined_game", { player_index = alice.index })
+    Stats.receive_totals{ name = "alice", stats = { MachinesBuilt = 500 } }
+    Stats.increment(alice, "MachinesBuilt", 10)
+    Stats.send_all()
+    Stats.increment(alice, "MachinesBuilt", 20)
+    Stats.increment(alice, "MachinesRemoved", 5)
+    Suite.eq(leave(), { { name = "alice", stats = { MachinesBuilt = 30, MachinesRemoved = 5 } } }, "without the totals")
+
+    env.raise("on_player_joined_game", { player_index = alice.index })
+    Suite.eq(leave(), { { name = "alice", stats = {} } }, "starts again with each join")
+    Suite.empty(leave(), "once")
+
+    env.raise("on_player_joined_game", { player_index = alice.index })
+    env.start_server()
+    Suite.empty(leave(), "nothing from before the server started")
+end)
+
 Suite.test("a player is counted once per map", function(env)
     local alice = env.add_player{ name = "alice" }
     env.raise("on_player_created", { player_index = alice.index })

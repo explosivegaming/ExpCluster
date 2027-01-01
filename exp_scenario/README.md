@@ -78,7 +78,9 @@ It creates 13 roles, Senior Administrator down to Regular plus Jail. The control
 
 It creates the permission groups Admin, Trusted, Standard, Guest and Restricted, and maps each role to one of them, higher roles getting a higher mapping priority.
 
-It can be run again. Roles that already exist by name keep their permissions and gain the seeded ones. Groups that already exist by name are reset to the seeded input actions.
+The seed grants `exp_scenario.bypass.build_score` to Member and roles that inherit from Member. On an existing cluster, you can grant the bypass directly to each trusted Clusterio role without resetting any permission groups.
+
+Running the seed again adds the seeded permissions to existing roles with matching names and preserves their other permissions. It resets existing groups with matching names to the seeded input actions.
 
 ## Player settings
 
@@ -99,7 +101,7 @@ The controller keeps some settings per player in `database/exp_scenario/players.
 
 Users can always see their own player settings on the user page, `core.user.get` allows it for other users.
 
-`permissions.ts` defines another 109 permissions checked in game through exp_roles. They are grouped by prefix: `exp_scenario.command.*` for each command, `exp_scenario.gui.*` for guis and their actions, `exp_scenario.bypass.*`, `exp_scenario.decon.*`, `exp_scenario.player.*` and `exp_scenario.chat.commands`. Every command checks `exp_scenario.command.<name>` with hyphens replaced by underscores, including commands added by other ExpGaming plugins such as `/server-ups`. 24 of them, mostly guis and informational commands, are granted by default.
+Player Statistics checks `exp_scenario.bypass.build_score` on the controller. The other permissions in `permissions.ts` are checked in game through exp_roles. They include `exp_scenario.command.*` for each command, `exp_scenario.gui.*` for guis and their actions, `exp_scenario.bypass.*`, `exp_scenario.decon.*`, `exp_scenario.player.*` and `exp_scenario.chat.commands`. Every command checks `exp_scenario.command.<name>` with hyphens replaced by underscores, including commands added by other ExpGaming plugins such as `/server-ups`. Default grants include access to guis and informational commands.
 
 ## Lua
 
