@@ -43,6 +43,7 @@
 		"ws": "catalog:"
 	},
 	"dependencies": {
+		"@expcluster/lib_util": "workspace:^",
 		"@sinclair/typebox": "catalog:",
 		"@expcluster/discord-auth": "workspace:^"
 	},

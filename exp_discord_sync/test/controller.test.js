@@ -2,11 +2,14 @@ import t from "tap";
 import { fileURLToPath } from "node:url";
 import * as lib from "@clusterio/lib";
 import { Controller } from "@clusterio/controller";
+import { createController, silenceLegacyLogger } from "../../test/controller.js";
 import { plugin as discordAuthDeclaration } from "@expcluster/discord-auth/dist/node/index.js";
 import entrypoint, { ControllerPlugin } from "../dist/node/controller.js";
 import * as messages from "../dist/node/messages.js";
 import { plugin as pluginDeclaration } from "../dist/node/index.js";
 import { guildId, startFakeDiscord, until } from "./fake_discord.js";
+
+silenceLegacyLogger(t, lib.logger);
 
 for (const Message of [...pluginDeclaration.messages, ...discordAuthDeclaration.messages]) {
 	lib.Link.register(Message);
@@ -52,7 +55,7 @@ async function startPlugin(t2, { fakeOptions, mappings = defaultMappings } = {})
 		"controller.database_directory": t2.testdir(),
 		"controller.auth_secret": Buffer.from("test secret").toString("base64"),
 	});
-	const controller = new Controller(logger, logger, [], controllerConfig);
+	const controller = createController(Controller, logger, controllerConfig);
 	controller.roles.set(role(5, "Moderator"));
 	controller.roles.set(role(6, "Trusted"));
 	controller.roles.set(role(7, "Regular"));
@@ -94,7 +97,7 @@ async function settled(plugin) {
 
 t.test("entrypoint", async t2 => {
 	const controllerConfig = new lib.ControllerConfig("controller", { "controller.database_directory": t2.testdir() });
-	const controller = new Controller(logger, logger, [], controllerConfig);
+	const controller = createController(Controller, logger, controllerConfig);
 	await entrypoint({
 		controller, logger, plugin: { name: "exp_discord_sync" }, metrics: undefined, plugins: noPlugins,
 	});
@@ -221,7 +224,7 @@ t.test("syncing", t2 => {
 	});
 
 	t2.test("nothing is synced without exp_discord_auth", async t3 => {
-		const controller = new Controller(logger, logger, [], new lib.ControllerConfig("controller", {
+		const controller = createController(Controller, logger, new lib.ControllerConfig("controller", {
 			"controller.database_directory": t3.testdir(),
 		}));
 		controller.config.set("exp_discord_sync.bot_token", "token");
@@ -288,7 +291,7 @@ t.test("role mappings", t2 => {
 	t2.test("mappings are saved and loaded", async t3 => {
 		const { controller, plugin } = await startPlugin(t3);
 		await plugin.onShutdown();
-		const restarted = new Controller(logger, logger, [], new lib.ControllerConfig("controller", {
+		const restarted = createController(Controller, logger, new lib.ControllerConfig("controller", {
 			"controller.database_directory": controller.config.get("controller.database_directory"),
 		}));
 		restarted.roles.set(role(5, "Moderator"));

@@ -4,6 +4,8 @@ import * as lib from "@clusterio/lib";
 import { registerBuildScore } from "@expcluster/player-statistics/dist/node/build_score.js";
 import { SessionEndedEvent } from "@expcluster/player-statistics/dist/node/messages.js";
 import { Controller } from "@clusterio/controller";
+import { createController, silenceLegacyLogger } from "../../test/controller.js";
+import { jsonIdProvider } from "@expcluster/lib_util/dist/node/datastore.js";
 import entrypoint from "../dist/node/controller.js";
 import * as messages from "../dist/node/messages.js";
 import { seedRoles, seedGroups } from "../dist/node/seed.js";
@@ -15,6 +17,8 @@ import { ControllerPlugin as GroupsPlugin } from "@expcluster/permission-groups/
 import { GroupRecord, GroupPermissions, RoleMappingRecord } from "@expcluster/permission-groups";
 
 import { plugin } from "../dist/node/index.js";
+
+silenceLegacyLogger(t, lib.logger);
 
 // Registering the plugin defines the permissions the seed grants
 lib.registerPluginPermissions([plugin]);
@@ -32,7 +36,7 @@ async function startPlugin(t2, { withPlugins = true, databaseDirectory = t2.test
 		"controller.database_directory": databaseDirectory,
 		"controller.default_role_id": lib.Role.DefaultPlayerRoleId,
 	});
-	const controller = new Controller(logger, logger, [], controllerConfig);
+	const controller = createController(Controller, logger, controllerConfig);
 	controller.roles.set(new lib.Role(0, "Cluster Admin", "", new Set(["core.admin"])));
 	controller.roles.set(new lib.Role(1, "Player", "", new Set()));
 
@@ -70,7 +74,7 @@ async function startPlugin(t2, { withPlugins = true, databaseDirectory = t2.test
 
 /** Write the stored features as a previous run would have left them. */
 async function storeFeatures(databaseDirectory, records) {
-	await new lib.JsonIdDatastoreProvider({
+	await jsonIdProvider({
 		logger,
 		filePath: path.join(databaseDirectory, "exp_scenario", "features.json"),
 		fromJson: messages.FeatureRecord.fromJSON.bind(messages.FeatureRecord),
@@ -261,7 +265,7 @@ t.test("controller plugin", t2 => {
 
 /** Read players.json as the next run would. */
 async function loadPlayers(databaseDirectory) {
-	return new lib.JsonIdDatastoreProvider({
+	return jsonIdProvider({
 		logger,
 		filePath: path.join(databaseDirectory, "exp_scenario", "players.json"),
 		fromJson: messages.PlayerRecord.fromJSON.bind(messages.PlayerRecord),

@@ -1,9 +1,12 @@
 import t from "tap";
 import * as lib from "@clusterio/lib";
 import { Controller, InstanceRecord } from "@clusterio/controller";
+import { createController, silenceLegacyLogger } from "../../test/controller.js";
 import entrypoint from "../dist/node/controller.js";
 import * as messages from "../dist/node/messages.js";
 import { plugin as pluginDeclaration } from "../dist/node/index.js";
+
+silenceLegacyLogger(t, lib.logger);
 
 // The controller validates message classes against the link registry, and the
 // plugin's config fields must be defined before a ControllerConfig can set them
@@ -24,7 +27,7 @@ async function startPlugin(t2, { config = {}, files = {} } = {}) {
 		"controller.database_directory": t2.testdir(files),
 		...config,
 	});
-	const controller = new Controller(logger, logger, [], controllerConfig);
+	const controller = createController(Controller, logger, controllerConfig);
 
 	const instanceConfig = new lib.InstanceConfig("controller");
 	instanceConfig.set("instance.id", 1);
@@ -90,7 +93,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 
 t.test("entrypoint", async t2 => {
 	const controllerConfig = new lib.ControllerConfig("controller", { "controller.database_directory": t2.testdir() });
-	const controller = new Controller(logger, logger, [], controllerConfig);
+	const controller = createController(Controller, logger, controllerConfig);
 	await entrypoint({ controller, logger, plugin: { name: "exp_reports" }, metrics: undefined });
 	for (const hook of ["playerEvent", "save"]) {
 		t2.ok([...controller.hooks[hook].attached].includes("exp_reports"), `attached to ${hook}`);

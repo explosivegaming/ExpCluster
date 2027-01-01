@@ -1,6 +1,7 @@
 import t from "tap";
 import * as lib from "@clusterio/lib";
 import { Controller, HostRecord, InstanceRecord } from "@clusterio/controller";
+import { createController } from "../../test/controller.js";
 import entrypoint from "../dist/node/controller.js";
 import { plugin as pluginDeclaration } from "../dist/node/index.js";
 import * as messages from "../dist/node/messages.js";
@@ -18,7 +19,7 @@ async function startPlugin(t2, setup = () => {}) {
 	const controllerConfig = new lib.ControllerConfig("controller", {
 		"controller.database_directory": t2.testdir(),
 	});
-	const controller = new Controller(logger, logger, [], controllerConfig);
+	const controller = createController(Controller, logger, controllerConfig);
 	setup(controller);
 
 	const broadcasts = [];

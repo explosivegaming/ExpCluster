@@ -8,23 +8,40 @@ env:
   # The packages use workspace:^ and catalog: versions, so they only resolve
   # inside a clusterio checkout with this repository under external_plugins
   CLUSTERIO_REPOSITORY: clusterio/clusterio
-  CLUSTERIO_REF: master
   # Node version to use for the tests. This is used by the setup-node action
   NODE_VERSION: lts/*
 
 jobs:
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        clusterio: [release, master]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: external_plugins/ExpCluster
     steps:
+      - name: Resolve Clusterio ref
+        id: clusterio_ref
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ matrix.clusterio }}" = "release" ]; then
+            ref="$(gh release view --repo "${{ env.CLUSTERIO_REPOSITORY }}" --json tagName --jq .tagName || echo v2.1.2)"
+          else
+            ref="${{ matrix.clusterio }}"
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
       - name: Checkout Clusterio
         uses: actions/checkout@v4
         with:
           repository: ${{ env.CLUSTERIO_REPOSITORY }}
-          ref: ${{ env.CLUSTERIO_REF }}
+          ref: ${{ steps.clusterio_ref.outputs.ref }}
       - name: Checkout ExpCluster
         uses: actions/checkout@v4
         with:

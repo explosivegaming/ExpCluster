@@ -1,4 +1,5 @@
 import type { ControllerPluginContext } from "@clusterio/controller";
+import { jsonIdProvider } from "@expcluster/lib_util/dist/node/datastore.js";
 import * as lib from "@clusterio/lib";
 import { registerBuildScore } from "./build_score.js";
 import * as messages from "./messages.js";
@@ -8,7 +9,7 @@ import * as path from "node:path";
 export default async function (context: ControllerPluginContext) {
 	const { controller, plugin } = context;
 	const databaseDirectory = controller.config.get("controller.database_directory");
-	const players = await lib.SubscribableDatastore.fromProvider(new lib.JsonIdDatastoreProvider({
+	const players = await lib.SubscribableDatastore.fromProvider(jsonIdProvider({
 		logger: context.logger,
 		filePath: path.join(databaseDirectory, "exp_player_statistics", "players.json"),
 		fromJson: messages.PlayerStatistics.fromJSON.bind(messages.PlayerStatistics),
