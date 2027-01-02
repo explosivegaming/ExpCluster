@@ -442,13 +442,16 @@ function Vlayer.remove_item(surface_index, name, count, quality_level)
     local removed = 0
 
     if not config.unlimited_surface_area and item.required_area > 0 then
-        removed = min(count, storage.unallocated[name][quality_level])
-        storage.items[name][quality_level] = storage.items[name][quality_level] - removed
-        storage.unallocated[name][quality_level] = storage.unallocated[name][quality_level] - removed
-        count_unallocated_production(surface_index, name, -removed, quality_level)
-        count = count - removed
-        if count == 0 then
-            return removed
+        local unallocated = storage.unallocated[name] and storage.unallocated[name][quality_level] or 0
+        if unallocated > 0 then
+            removed = min(count, unallocated)
+            storage.items[name][quality_level] = storage.items[name][quality_level] - removed
+            storage.unallocated[name][quality_level] = unallocated - removed
+            count_unallocated_production(surface_index, name, -removed, quality_level)
+            count = count - removed
+            if count == 0 then
+                return removed
+            end
         end
     end
 
