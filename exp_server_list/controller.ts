@@ -150,4 +150,15 @@ export default async function (context: ControllerPluginContext) {
 	hooks.modPacksUpdated.attach(plugin.name, async () => {
 		refreshAll();
 	});
+
+	return {
+		// Read by the Chat Relay plugin when it is installed, nothing here depends on it
+		chatRelay: {
+			variables: {
+				display_name: (instance: InstanceRecord) => servers.get(instance.id)?.displayName,
+				description: (instance: InstanceRecord) => servers.get(instance.id)?.description,
+				reset_time: (instance: InstanceRecord) => servers.get(instance.id)?.resetTime,
+			},
+		},
+	};
 }

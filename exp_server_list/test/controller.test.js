@@ -32,9 +32,10 @@ async function startPlugin(t2, setup = () => {}) {
 	controller.handle = (Class, handler) => handlers.set(Class, handler);
 	controller.subscriptions.handle = (Class, handler) => handlers.set(Class, handler);
 
-	await entrypoint({ controller, logger, plugin: pluginDeclaration, metrics: undefined });
+	const api = await entrypoint({ controller, logger, plugin: pluginDeclaration, metrics: undefined });
 	const list = async () => handlers.get(messages.ServerListRequest)(new messages.ServerListRequest());
 	return {
+		api,
 		controller,
 		broadcasts,
 		list,
@@ -222,4 +223,23 @@ t.test("ServerRecord round trips through json", async t2 => {
 	);
 	t2.same(messages.ServerRecord.fromJSON(record.toJSON()), record);
 	t2.ok(record.sameAs(messages.ServerRecord.fromJSON(record.toJSON())));
+});
+
+t.test("variables for chat relay follow the record", async t2 => {
+	const { api, controller } = await startPlugin(t2, c => {
+		addHost(c, 1);
+		addInstance(c, 10, { fields: {
+			"factorio.settings": { description: "From the settings" }, "exp_server_list.reset_time": "Friday 18:00 UTC",
+		} });
+	});
+	const { variables } = api.chatRelay;
+	const read = instance => Object.fromEntries(Object.entries(variables).map(([name, get]) => [name, get(instance)]));
+	const instance = controller.instances.get(10);
+	t2.strictSame(read(instance), {
+		display_name: "instance-10", description: "From the settings", reset_time: "Friday 18:00 UTC",
+	});
+	instance.config.set("exp_server_list.display_name", "Weekly");
+	await controller.hooks.instanceConfigFieldChanged.invoke(instance, "exp_server_list.display_name", "");
+	t2.equal(read(instance).display_name, "Weekly");
+	t2.strictSame(read({ id: 99 }), { display_name: undefined, description: undefined, reset_time: undefined });
 });

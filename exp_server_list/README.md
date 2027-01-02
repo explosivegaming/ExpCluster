@@ -42,3 +42,15 @@ ExpServerList.request_connection(player, server_or_address, self_requested)
 ## Node
 
 `ServerListRequest` returns every record, hidden ones included. Web plugins and control connections can subscribe to `ServerUpdatesEvent` with the `exp_server_list.list` permission.
+
+## Chat Relay
+
+With a version of the [Chat Relay](https://github.com/PHIDIAS0303/chat_relay) plugin that supports `chatRelay`, every message sent to Discord can use the details of the server it came from. Neither plugin needs the other.
+
+| Variable | Value |
+|---|---|
+| `{exp_server_list.display_name}` | Name shown in the server list. |
+| `{exp_server_list.description}` | Description shown in the server list. |
+| `{exp_server_list.reset_time}` | When the map next resets, blank when not set. |
+
+Chat Relay shows a blank for a value with a link in it, and shortens one over 100 characters.
